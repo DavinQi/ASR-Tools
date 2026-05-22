@@ -506,13 +506,13 @@
 <body>
 <!-- 右侧便签按钮 -->
 <div class="top-right-buttons">
-    <button class="top-btn home" onclick="window.location.href='index.html'">
+    <button class="top-btn home" id="btnHome" onclick="window.location.href='index.html'">
         回到主页
     </button>
-    <button class="top-btn" onclick="toggleSourceView()">
+    <button class="top-btn" id="btnSource" onclick="toggleSourceView()">
         查看源码
     </button>
-    <button class="top-btn download" onclick="downloadPage()">
+    <button class="top-btn download" id="btnDownload" onclick="downloadPage()">
         下载本页
     </button>
 </div>
@@ -1072,6 +1072,17 @@
                     alert('下载失败，请重试');
                 });
         }
+    </script>
+    <script>
+    (function(){
+    const D={zh:{h1:'🎙️ 系统音频录制',sub:'捕获系统声音，实时录制并导出为 MP3 文件',info1:'💡 使用说明：',info2:'1. 点击"开始录制"后，选择要录制的窗口或标签页',info3:'2. 勾选"分享系统音频"以捕获系统声音',info4:'3. 录制过程中可实时查看波形',info5:'4. 点击"停止录制"后自动编码为 MP3，可预览和下载',src:'音频来源:',sys:'🎧 系统音频（捕获屏幕/窗口声音）',mic:'🎙️ 麦克风',file:'文件名:',fPh:'输入文件名（不含扩展名）',start:'▶️ 开始录制',stop:'⏹️ 停止录制',dl:'💾 下载 MP3',rec:'录制状态:',sr:'采样率:',idle:'未录制',recording:'录制中',dur:'录制时长',samples:'采样点数',size:'MP3 大小',wf:'波形显示',wfW:'点击"开始录制"以显示实时波形',wfS:'录制已停止，可下载 MP3 或重新录制',preview:'🎧 录音预览',log:'📋 录制日志',clr:'清空日志',btnHome:'回到主页',btnSrc:'查看源码',btnDl:'下载本页'},en:{h1:'🎙️ System Audio Recorder',sub:'Capture system sound, record in real-time and export as MP3',info1:'💡 Instructions:',info2:'1. Click "Start Recording" and select a window or tab',info3:'2. Check "Share system audio" to capture sound',info4:'3. View waveform in real-time during recording',info5:'4. Click "Stop" to auto-encode to MP3, then preview or download',src:'Audio Source:',sys:'🎧 System Audio',mic:'🎙️ Microphone',file:'Filename:',fPh:'Enter filename (no extension)',start:'▶️ Start Recording',stop:'⏹️ Stop Recording',dl:'💾 Download MP3',rec:'Recording Status:',sr:'Sample Rate:',idle:'Idle',recording:'Recording',dur:'Duration',samples:'Samples',size:'MP3 Size',wf:'Waveform',wfW:'Click "Start Recording" to display waveform',wfS:'Recording stopped. Download MP3 or re-record.',preview:'🎧 Recording Preview',log:'📋 Recording Logs',clr:'Clear Logs',btnHome:'Back to Home',btnSrc:'View Source',btnDl:'Download Page'}};
+    let L=localStorage.getItem('asr-lang')||'zh';
+    const S=document.createElement('style');S.textContent='.lang-switch{position:fixed;top:16px;left:16px;z-index:1001;display:flex;gap:4px;background:rgba(255,255,255,0.9);backdrop-filter:blur(10px);padding:4px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}.lang-switch button{flex:none;padding:4px 10px;border:none;background:transparent;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;color:#666;transition:all .2s}.lang-switch button.active{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white}';document.head.appendChild(S);
+    const W=document.createElement('div');W.className='lang-switch';W.innerHTML='<button data-lang="zh" onclick="window.switchI18n(\'zh\')">中</button><button data-lang="en" onclick="window.switchI18n(\'en\')">EN</button>';document.body.appendChild(W);
+    function A(){const T=D[L];if(!T)return;document.documentElement.lang=L==='zh'?'zh-CN':'en';const h=document.querySelector('h1');if(h)h.textContent=T.h1;const s=document.querySelector('.subtitle');if(s)s.textContent=T.sub;const ib=document.querySelector('.info-box');if(ib){const lines=ib.innerHTML.split('<br>');if(lines[0])lines[0]=lines[0].replace(/<strong>.*?<\/strong>/,'<strong>'+T.info1+'</strong>');const map=[T.info2,T.info3,T.info4,T.info5];for(let i=1;i<=4;i++){if(lines[i])lines[i]=map[i-1];}ib.innerHTML=lines.join('<br>');}const las=document.querySelector('label[for="audioSource"]');if(las)las.textContent=T.src;const opts=document.querySelectorAll('#audioSource option');if(opts[0])opts[0].textContent=T.sys;if(opts[1])opts[1].textContent=T.mic;const lf=document.querySelector('label[for="filename"]');if(lf)lf.textContent=T.file;const fn=document.getElementById('filename');if(fn&&fn.placeholder==='输入文件名（不含扩展名）')fn.placeholder=T.fPh;const st=document.getElementById('start');if(st)st.textContent=T.start;const sp=document.getElementById('stop');if(sp)sp.textContent=T.stop;const dl=document.getElementById('download');if(dl)dl.textContent=T.dl;const rl=document.querySelectorAll('.status-label');if(rl[0])rl[0].textContent=T.rec;if(rl[1])rl[1].textContent=T.sr;const rv=document.getElementById('recordStatus');if(rv){const t=rv.textContent;if(t==='未录制'||t==='Idle')rv.textContent=T.idle;if(t==='录制中'||t==='Recording')rv.textContent=T.recording;}const sl=document.querySelectorAll('.stat-label');if(sl[0])sl[0].textContent=T.dur;if(sl[1])sl[1].textContent=T.samples;if(sl[2])sl[2].textContent=T.size;const wl=document.querySelector('.waveform-label');if(wl)wl.textContent=T.wf;const wp=document.getElementById('waveformPlaceholder');if(wp){const t=wp.textContent;if(t==='点击"开始录制"以显示实时波形'||t==='Click "Start Recording" to display waveform')wp.textContent=T.wfW;if(t==='录制已停止，可下载 MP3 或重新录制'||t==='Recording stopped. Download MP3 or re-record.')wp.textContent=T.wfS;}const pt=document.querySelector('.preview-title');if(pt)pt.textContent=T.preview;const lt=document.querySelector('.log-title');if(lt)lt.textContent=T.log;const cl=document.querySelector('.clear-btn');if(cl)cl.textContent=T.clr;const btnHome=document.getElementById('btnHome');if(btnHome)btnHome.textContent=T.btnHome;const btnSource=document.getElementById('btnSource');if(btnSource)btnSource.textContent=T.btnSrc;const btnDownload=document.getElementById('btnDownload');if(btnDownload)btnDownload.textContent=T.btnDl;document.querySelectorAll('.lang-switch button').forEach(b=>b.classList.toggle('active',b.dataset.lang===L));}
+    window.switchI18n=function(x){L=x;localStorage.setItem('asr-lang',x);A();};
+    A();
+    })();
     </script>
 </body>
 </html>

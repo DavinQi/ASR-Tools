@@ -628,13 +628,13 @@
 <body>
 <!-- 右侧便签按钮 -->
 <div class="top-right-buttons">
-    <button class="top-btn home" onclick="window.location.href='index.html'">
+    <button class="top-btn home" id="btnHome" onclick="window.location.href='index.html'">
         回到主页
     </button>
-    <button class="top-btn" onclick="toggleSourceView()">
+    <button class="top-btn" id="btnSource" onclick="toggleSourceView()">
         查看源码
     </button>
-    <button class="top-btn download" onclick="downloadPage()">
+    <button class="top-btn download" id="btnDownload" onclick="downloadPage()">
         下载本页
     </button>
 </div>
@@ -1376,5 +1376,16 @@
             });
     }
 </script>
+    <script>
+    (function(){
+    const D={zh:{h1:'🎤 Fun-ASR 实时语音识别',sub:'WebSocket 音频流调试工具',ws:'WebSocket 地址:',ch:'声道标识:',b1:'🎬 录制媒体',b2:'🎤 录制麦克风',b3:'⏹️ 停止录音',wsLabel:'WebSocket:',wsV:'未连接',wsV2:'已连接',recLabel:'录音状态:',recV:'未录音',recV2:'录音中',s1:'已发送帧数',s2:'已发送字节',s3:'录音时长',rt:'等待语音输入...',res:'📝 识别结果',clr:'清空结果',wait:'等待识别结果...',log:'📋 日志输出',clrLog:'清空日志',wf:'等待录音...',btnHome:'回到主页',btnSrc:'查看源码',btnDl:'下载本页'},en:{h1:'🎤 Fun-ASR Real-time Speech Recognition',sub:'WebSocket Audio Stream Debug Tool',ws:'WebSocket URL:',ch:'Channel ID:',b1:'🎬 Record Media',b2:'🎤 Record Mic',b3:'⏹️ Stop Recording',wsLabel:'WebSocket:',wsV:'Disconnected',wsV2:'Connected',recLabel:'Recording:',recV:'Idle',recV2:'Recording',s1:'Frames Sent',s2:'Bytes Sent',s3:'Duration',rt:'Waiting for voice input...',res:'📝 Recognition Results',clr:'Clear Results',wait:'Waiting for results...',log:'📋 Logs',clrLog:'Clear Logs',wf:'Waiting for recording...',btnHome:'Back to Home',btnSrc:'View Source',btnDl:'Download Page'}};
+    let L=localStorage.getItem('asr-lang')||'zh';
+    const S=document.createElement('style');S.textContent='.lang-switch{position:fixed;top:16px;left:16px;z-index:1001;display:flex;gap:4px;background:rgba(255,255,255,0.9);backdrop-filter:blur(10px);padding:4px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}.lang-switch button{flex:none;padding:4px 10px;border:none;background:transparent;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;color:#666;transition:all .2s}.lang-switch button.active{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white}';document.head.appendChild(S);
+    const W=document.createElement('div');W.className='lang-switch';W.innerHTML='<button data-lang="zh" onclick="window.switchI18n(\'zh\')">中</button><button data-lang="en" onclick="window.switchI18n(\'en\')">EN</button>';document.body.appendChild(W);
+    function A(){const T=D[L];if(!T)return;document.documentElement.lang=L==='zh'?'zh-CN':'en';const h=document.querySelector('h1');if(h)h.textContent=T.h1;const s=document.querySelector('.subtitle');if(s)s.textContent=T.sub;const lws=document.querySelector('label[for="wsUrl"]');if(lws)lws.textContent=T.ws;const lch=document.querySelector('label[for="channelId"]');if(lch)lch.textContent=T.ch;const b1=document.getElementById('startMedia');if(b1)b1.textContent=T.b1;const b2=document.getElementById('startMic');if(b2)b2.textContent=T.b2;const b3=document.getElementById('stop');if(b3)b3.textContent=T.b3;const sl=document.querySelectorAll('.status-label');if(sl[0])sl[0].textContent=T.wsLabel;if(sl[1])sl[1].textContent=T.recLabel;const sv=document.querySelectorAll('.status-value');if(sv[0]&&sv[0].textContent==='未连接')sv[0].textContent=T.wsV;if(sv[1]&&sv[1].textContent==='未录音')sv[1].textContent=T.recV;const st=document.querySelectorAll('.stat-label');if(st[0])st[0].textContent=T.s1;if(st[1])st[1].textContent=T.s2;if(st[2])st[2].textContent=T.s3;const rt=document.getElementById('realtimeText');if(rt&&rt.classList.contains('realtime-placeholder'))rt.textContent=T.rt;const rh=document.querySelector('.result-title');if(rh)rh.textContent=T.res;const cr=document.querySelector('.clear-result-btn');if(cr)cr.textContent=T.clr;const lt=document.querySelector('.log-title');if(lt)lt.textContent=T.log;const cl=document.querySelector('.clear-btn');if(cl)cl.textContent=T.clrLog;const wp=document.getElementById('waveformPlaceholder');if(wp)wp.textContent=T.wf;const btnHome=document.getElementById('btnHome');if(btnHome)btnHome.textContent=T.btnHome;const btnSource=document.getElementById('btnSource');if(btnSource)btnSource.textContent=T.btnSrc;const btnDownload=document.getElementById('btnDownload');if(btnDownload)btnDownload.textContent=T.btnDl;document.querySelectorAll('.lang-switch button').forEach(b=>b.classList.toggle('active',b.dataset.lang===L));}
+    window.switchI18n=function(x){L=x;localStorage.setItem('asr-lang',x);A();};
+    A();
+    })();
+    </script>
 </body>
 </html>

@@ -26,6 +26,10 @@ cd docs && python3 -m http.server 8080
 | 本地录音下载 | `system-audio-to-mp3.html` | 录制系统/麦克风音频并导出为 MP3 格式，用于数据测试与样本留存 |
 
 ## 快速开始
+## 预览地址 
+https://davinqi.github.io/ASR-Tools
+
+![image.png](https://img.cdn.apipost.cn/client/user/1391646/avatar/78805a221a988e79ef3f42d7c5bfd4186a0ffd537761c.png "image.png")
 
 1. **克隆仓库**
    ```bash

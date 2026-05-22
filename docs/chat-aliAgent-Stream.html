@@ -625,13 +625,13 @@
 <body>
 <!-- 右侧便签按钮 -->
 <div class="top-right-buttons">
-    <button class="top-btn home" onclick="window.location.href='index.html'">
+    <button class="top-btn home" id="btnHome" onclick="window.location.href='index.html'">
         回到主页
     </button>
-    <button class="top-btn" onclick="toggleSourceView()">
+    <button class="top-btn" id="btnSource" onclick="toggleSourceView()">
         查看源码
     </button>
-    <button class="top-btn download" onclick="downloadPage()">
+    <button class="top-btn download" id="btnDownload" onclick="downloadPage()">
         下载本页
     </button>
 </div>
@@ -659,8 +659,8 @@
             <input
                     type="text"
                     id="apiUrl"
-                    placeholder="例如: http://localhost:8080/crm/chat/stream/completion"
-                    value="http://localhost:8080/crm/chat/stream/completion"
+                    placeholder="例如: http://localhost:8080/chat/stream/completion"
+                    value="http://localhost:8080/chat/stream/completion"
             />
         </div>
         <div class="input-group">
@@ -1143,5 +1143,16 @@
             });
     }
 </script>
+    <script>
+    (function(){
+    const D={zh:{h1:'🤖 AI Agent 智能对话（流式）',cfg:'⚙️ 服务配置',api:'API 服务地址：',uid:'用户 ID：',chat:'💬 对话窗口（流式输出）',clr:'清空记录',empty:'开始您的智能对话之旅...',ph:'输入您的问题...',send:'📤 发送',stop:'⏹️ 停止',tip:'💡 提示：首次对话时 sessionId 为空，系统会自动生成并返回，后续请求将自动携带该 sessionId',st1:'会话状态：',st2:'当前会话 ID：',st3:'消息数量：',st4:'流式状态：',v1:'未开始',v2:'活跃',v3:'空闲',v4:'（空）',src:'📄 页面源代码',btnHome:'回到主页',btnSrc:'查看源码',btnDl:'下载本页'},en:{h1:'🤖 AI Agent Streaming Chat',cfg:'⚙️ Service Config',api:'API Service URL:',uid:'User ID:',chat:'💬 Chat Window (Streaming)',clr:'Clear',empty:'Start your AI conversation...',ph:'Type your question...',send:'📤 Send',stop:'⏹️ Stop',tip:'💡 Tip: sessionId is auto-generated on first chat and carried in subsequent requests.',st1:'Session Status:',st2:'Session ID:',st3:'Message Count:',st4:'Streaming Status:',v1:'Not started',v2:'Active',v3:'Idle',v4:'(empty)',src:'📄 Page Source',btnHome:'Back to Home',btnSrc:'View Source',btnDl:'Download Page'}};
+    let L=localStorage.getItem('asr-lang')||'zh';
+    const S=document.createElement('style');S.textContent='.lang-switch{position:fixed;top:16px;left:16px;z-index:1001;display:flex;gap:4px;background:rgba(255,255,255,0.9);backdrop-filter:blur(10px);padding:4px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}.lang-switch button{flex:none;padding:4px 10px;border:none;background:transparent;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;color:#666;transition:all .2s}.lang-switch button.active{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white}';document.head.appendChild(S);
+    const W=document.createElement('div');W.className='lang-switch';W.innerHTML='<button data-lang="zh" onclick="window.switchI18n(\'zh\')">中</button><button data-lang="en" onclick="window.switchI18n(\'en\')">EN</button>';document.body.appendChild(W);
+    function A(){const T=D[L];if(!T)return;document.documentElement.lang=L==='zh'?'zh-CN':'en';const h=document.querySelector('h1');if(h)h.textContent=T.h1;const c=document.querySelector('.config-title');if(c)c.textContent=T.cfg;const la=document.querySelector('label[for="apiUrl"]');if(la)la.textContent=T.api;const lu=document.querySelector('label[for="userId"]');if(lu)lu.textContent=T.uid;const ch=document.querySelector('.chat-header span');if(ch)ch.textContent=T.chat;const cb=document.querySelector('.chat-clear-btn');if(cb)cb.textContent=T.clr;const e=document.querySelector('.chat-empty');if(e)e.textContent=T.empty;const mi=document.getElementById('messageInput');if(mi)mi.placeholder=T.ph;const sb=document.getElementById('sendBtn');if(sb)sb.textContent=T.send;const stb=document.getElementById('stopBtn');if(stb)stb.textContent=T.stop;const si=document.getElementById('sessionInfo');if(si)si.textContent=T.tip;document.querySelectorAll('.status-label').forEach((el,i)=>{if(i===0&&T.st1)el.textContent=T.st1;if(i===1&&T.st2)el.textContent=T.st2;if(i===2&&T.st3)el.textContent=T.st3;if(i===3&&T.st4)el.textContent=T.st4;});const sr=document.querySelector('.source-header h3');if(sr)sr.textContent=T.src;const btnHome=document.getElementById('btnHome');if(btnHome)btnHome.textContent=T.btnHome;const btnSource=document.getElementById('btnSource');if(btnSource)btnSource.textContent=T.btnSrc;const btnDownload=document.getElementById('btnDownload');if(btnDownload)btnDownload.textContent=T.btnDl;document.querySelectorAll('.lang-switch button').forEach(b=>b.classList.toggle('active',b.dataset.lang===L));}
+    window.switchI18n=function(x){L=x;localStorage.setItem('asr-lang',x);A();};
+    A();
+    })();
+    </script>
 </body>
 </html>

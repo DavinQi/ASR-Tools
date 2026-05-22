@@ -519,13 +519,13 @@
 <body>
 <!-- 右侧便签按钮 -->
 <div class="top-right-buttons">
-    <button class="top-btn home" onclick="window.location.href='index.html'">
+    <button class="top-btn home" id="btnHome" onclick="window.location.href='index.html'">
         回到主页
     </button>
-    <button class="top-btn" onclick="toggleSourceView()">
+    <button class="top-btn" id="btnSource" onclick="toggleSourceView()">
         查看源码
     </button>
-    <button class="top-btn download" onclick="downloadPage()">
+    <button class="top-btn download" id="btnDownload" onclick="downloadPage()">
         下载本页
     </button>
 </div>
@@ -1118,5 +1118,16 @@
             });
     }
 </script>
+    <script>
+    (function(){
+    const D={zh:{h1:'🎵 多格式音频流处理器',sel:'📁 选择音频文件',noFile:'未选择文件',fmt:'✅ 支持格式：WebM、MP3、WAV、OGG、M4A、FLAC、AAC 等浏览器支持的音频格式',preview:'音频预览：',chat:'💬 实时识别结果',clr:'清空记录',empty:'等待语音识别结果...',cfg:'⚙️ WebSocket 配置',ws:'WebSocket 地址：',audio:'🎚️ 音频流配置',left:'左声道标识：',right:'右声道标识：',sr:'采样率 (Hz)：',fd:'帧时长 (ms)：',start:'▶️ 开始处理',stop:'⏹️ 停止处理',fSt:'文件状态：',f1:'未加载',f2:'加载中...',f3:'已加载',f4:'加载失败',wsSt:'WebSocket 状态：',w1:'未连接',w2:'连接中...',w3:'已连接',w4:'已断开',pSt:'处理状态：',p1:'未开始',p2:'处理中',p3:'已停止',p4:'已完成',frames:'已发送帧数：',log:'系统就绪，请选择音频文件...',btnHome:'回到主页',btnSrc:'查看源码',btnDl:'下载本页'},en:{h1:'🎵 Multi-format Audio Stream Processor',sel:'📁 Select Audio File',noFile:'No file selected',fmt:'✅ Supported: WebM, MP3, WAV, OGG, M4A, FLAC, AAC, etc.',preview:'Audio Preview:',chat:'💬 Real-time Recognition Results',clr:'Clear',empty:'Waiting for recognition results...',cfg:'⚙️ WebSocket Config',ws:'WebSocket URL:',audio:'🎚️ Audio Stream Config',left:'Left Channel ID:',right:'Right Channel ID:',sr:'Sample Rate (Hz):',fd:'Frame Duration (ms):',start:'▶️ Start Processing',stop:'⏹️ Stop Processing',fSt:'File Status:',f1:'Not loaded',f2:'Loading...',f3:'Loaded',f4:'Failed',wsSt:'WebSocket Status:',w1:'Disconnected',w2:'Connecting...',w3:'Connected',w4:'Disconnected',pSt:'Process Status:',p1:'Not started',p2:'Processing',p3:'Stopped',p4:'Completed',frames:'Frames Sent:',log:'System ready, please select an audio file...',btnHome:'Back to Home',btnSrc:'View Source',btnDl:'Download Page'}};
+    let L=localStorage.getItem('asr-lang')||'zh';
+    const S=document.createElement('style');S.textContent='.lang-switch{position:fixed;top:16px;left:16px;z-index:1001;display:flex;gap:4px;background:rgba(255,255,255,0.9);backdrop-filter:blur(10px);padding:4px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}.lang-switch button{flex:none;padding:4px 10px;border:none;background:transparent;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;color:#666;transition:all .2s}.lang-switch button.active{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white}';document.head.appendChild(S);
+    const W=document.createElement('div');W.className='lang-switch';W.innerHTML='<button data-lang="zh" onclick="window.switchI18n(\'zh\')">中</button><button data-lang="en" onclick="window.switchI18n(\'en\')">EN</button>';document.body.appendChild(W);
+    function A(){const T=D[L];if(!T)return;document.documentElement.lang=L==='zh'?'zh-CN':'en';const h=document.querySelector('h1');if(h)h.textContent=T.h1;const ub=document.querySelector('.upload-btn');if(ub)ub.textContent=T.sel;const fi=document.getElementById('fileInfo');if(fi&&fi.textContent==='未选择文件')fi.textContent=T.noFile;const sf=document.querySelector('.supported-formats');if(sf)sf.textContent=T.fmt;const ap=document.getElementById('audioPreview');if(ap){const s=ap.querySelector('strong');if(s)s.textContent=T.preview;}const ch=document.querySelector('.chat-header span');if(ch)ch.textContent=T.chat;const cb=document.querySelector('.chat-clear-btn');if(cb)cb.textContent=T.clr;const ce=document.querySelector('.chat-empty');if(ce&&ce.textContent==='等待语音识别结果...')ce.textContent=T.empty;const ct=document.querySelectorAll('.config-title');if(ct[0])ct[0].textContent=T.cfg;if(ct[1])ct[1].textContent=T.audio;const lw=document.querySelector('label[for="wsUrl"]');if(lw)lw.textContent=T.ws;const ll=document.querySelector('label[for="leftChannel"]');if(ll)ll.textContent=T.left;const lr=document.querySelector('label[for="rightChannel"]');if(lr)lr.textContent=T.right;const ls=document.querySelector('label[for="sampleRate"]');if(ls)ls.textContent=T.sr;const lf=document.querySelector('label[for="frameDuration"]');if(lf)lf.textContent=T.fd;const sb=document.getElementById('startBtn');if(sb)sb.textContent=T.start;const stb=document.getElementById('stopBtn');if(stb)stb.textContent=T.stop;const sl=document.querySelectorAll('.status-label');if(sl[0])sl[0].textContent=T.fSt;if(sl[1])sl[1].textContent=T.wsSt;if(sl[2])sl[2].textContent=T.pSt;if(sl[3])sl[3].textContent=T.frames;const sv=document.querySelectorAll('.status-value');if(sv[0]){const t=sv[0].textContent;if(t==='未加载')sv[0].textContent=T.f1;if(t==='加载中...')sv[0].textContent=T.f2;if(t==='已加载')sv[0].textContent=T.f3;if(t==='加载失败')sv[0].textContent=T.f4;}if(sv[1]){const t=sv[1].textContent;if(t==='未连接')sv[1].textContent=T.w1;if(t==='连接中...')sv[1].textContent=T.w2;if(t==='已连接')sv[1].textContent=T.w3;if(t==='已断开')sv[1].textContent=T.w4;}if(sv[2]){const t=sv[2].textContent;if(t==='未开始')sv[2].textContent=T.p1;if(t==='处理中')sv[2].textContent=T.p2;if(t==='已停止')sv[2].textContent=T.p3;if(t==='已完成')sv[2].textContent=T.p4;}const lp=document.getElementById('logPanel');if(lp){const first=lp.querySelector('.log-entry');if(first&&first.textContent==='系统就绪，请选择音频文件...')first.textContent=T.log;}const btnHome=document.getElementById('btnHome');if(btnHome)btnHome.textContent=T.btnHome;const btnSource=document.getElementById('btnSource');if(btnSource)btnSource.textContent=T.btnSrc;const btnDownload=document.getElementById('btnDownload');if(btnDownload)btnDownload.textContent=T.btnDl;document.querySelectorAll('.lang-switch button').forEach(b=>b.classList.toggle('active',b.dataset.lang===L));}
+    window.switchI18n=function(x){L=x;localStorage.setItem('asr-lang',x);A();};
+    A();
+    })();
+    </script>
 </body>
 </html>

@@ -4,20 +4,16 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="01da33b6-0a7e-46e6-9651-1c39789d8cc6" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/ASR-Tools.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/chat-aliAgent-Stream.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/index.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/local-docker.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/lod-media.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/lod-webm-many.html" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/system-audio-to-mp3.html" afterDir="false" />
+    <list default="true" id="01da33b6-0a7e-46e6-9651-1c39789d8cc6" name="Changes" comment="feat: 添加AI Agent流式对话页面及项目配置">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.en.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.en.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/chat-aliAgent-Stream.html" beforeDir="false" afterPath="$PROJECT_DIR$/docs/chat-aliAgent-Stream.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/docs/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/local-docker.html" beforeDir="false" afterPath="$PROJECT_DIR$/docs/local-docker.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/lod-media.html" beforeDir="false" afterPath="$PROJECT_DIR$/docs/lod-media.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/lod-webm-many.html" beforeDir="false" afterPath="$PROJECT_DIR$/docs/lod-webm-many.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docs/system-audio-to-mp3.html" beforeDir="false" afterPath="$PROJECT_DIR$/docs/system-audio-to-mp3.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -75,8 +71,17 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1779429564911</updated>
-      <workItem from="1779429565966" duration="904000" />
+      <workItem from="1779429565966" duration="3642000" />
     </task>
+    <task id="LOCAL-00001" summary="feat: 添加AI Agent流式对话页面及项目配置">
+      <option name="closed" value="true" />
+      <created>1779430575136</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1779430575136</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -92,5 +97,9 @@
         </entry>
       </map>
     </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="feat: 添加AI Agent流式对话页面及项目配置" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat: 添加AI Agent流式对话页面及项目配置" />
   </component>
 </project>

@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统音频录制 - MP3 导出</title>
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+                         'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .info-box {
+            background: rgba(102, 126, 234, 0.1);
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 25px;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #555;
+        }
+
+        .info-box strong {
+            color: #667eea;
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            color: #555;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .input-group select,
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .input-group select:focus,
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 0.5px;
+        }
+
+        #start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        #start:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        #stop {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        #stop:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.3);
+        }
+
+        #download {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        #download:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(56, 239, 125, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #fff;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .status-value {
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ccc;
+            transition: all 0.3s ease;
+        }
+
+        .status-indicator.recording {
+            background: #f44336;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.1); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .waveform-container {
+            background: #1e1e1e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .waveform-label {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        #waveformCanvas {
+            width: 100%;
+            height: 100px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .waveform-placeholder {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 16px;
+            font-style: italic;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .audio-preview {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .audio-preview.active {
+            display: block;
+        }
+
+        .preview-title {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        audio {
+            width: 100%;
+            border-radius: 8px;
+        }
+
+        .log-container {
+            background: #1e1e1e;
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+
+        .log-title {
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .clear-btn {
+            background: #333;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:hover {
+            background: #555;
+        }
+
+        .log-entry {
+            margin: 5px 0;
+            padding: 8px 12px;
+            border-radius: 4px;
+            word-wrap: break-word;
+        }
+
+        .log-info { color: #4fc3f7; background: rgba(79, 195, 247, 0.1); }
+        .log-success { color: #81c784; background: rgba(129, 199, 132, 0.1); }
+        .log-error { color: #e57373; background: rgba(229, 115, 115, 0.1); }
+        .log-warning { color: #ffb74d; background: rgba(255, 183, 77, 0.1); }
+
+        .log-container::-webkit-scrollbar { width: 8px; }
+        .log-container::-webkit-scrollbar-track { background: #2d2d2d; border-radius: 4px; }
+        .log-container::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+        .log-container::-webkit-scrollbar-thumb:hover { background: #777; }
+
+        /* 右侧便签按钮样式 */
+        .top-right-buttons {
+            position: fixed;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 1000;
+        }
+
+        .top-btn {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            padding: 14px 6px;
+            border: none;
+            border-radius: 8px 0 0 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: -2px 2px 10px rgba(0,0,0,0.15);
+            backdrop-filter: blur(10px);
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 120px;
+            white-space: nowrap;
+            color: white;
+            background: rgba(156, 39, 176, 0.9);
+        }
+
+
+
+        .top-btn:hover {
+            transform: translateX(-4px);
+            box-shadow: -4px 4px 16px rgba(0,0,0,0.2);
+        }
+
+        .top-btn.home {
+            background: rgba(76, 175, 80, 0.9);
+        }
+
+        .top-btn.home:hover {
+            background: #4caf50;
+        }
+
+        .top-btn.download {
+            background: rgba(33, 150, 243, 0.9);
+        }
+
+        .top-btn.download:hover {
+            background: #2196F3;
+        }
+
+        /* 源码模态框样式 */
+        .source-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            pointer-events: none;
+        }
+
+        .source-modal.active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .source-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 90%;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .source-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .source-header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .source-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            flex: none;
+            transition: all 0.3s ease;
+            user-select: none;
+            position: relative;
+        }
+
+        .source-close::before,
+        .source-close::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 2px;
+            background: white;
+            border-radius: 1px;
+        }
+
+        .source-close::before {
+            transform: rotate(45deg);
+        }
+
+        .source-close::after {
+            transform: rotate(-45deg);
+        }
+
+        .source-close:hover {
+            background: rgba(255, 255, 255, 0.35);
+            transform: rotate(90deg) scale(1.1);
+        }
+
+        .source-body {
+            padding: 20px;
+            overflow: auto;
+            max-height: calc(90vh - 80px);
+            background: #f8f9fa;
+        }
+
+        .source-code {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #333;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+<!-- 右侧便签按钮 -->
+<div class="top-right-buttons">
+    <button class="top-btn home" onclick="window.location.href='index.html'">
+        回到主页
+    </button>
+    <button class="top-btn" onclick="toggleSourceView()">
+        查看源码
+    </button>
+    <button class="top-btn download" onclick="downloadPage()">
+        下载本页
+    </button>
+</div>
+
+<!-- 源码模态框 -->
+<div class="source-modal" id="sourceModal">
+    <div class="source-content">
+        <div class="source-header">
+            <h3>📄 页面源代码</h3>
+            <button class="source-close" onclick="toggleSourceView()"></button>
+        </div>
+        <div class="source-body">
+            <pre class="source-code" id="sourceCode"></pre>
+        </div>
+    </div>
+</div>
+
+    <div class="container">
+        <h1>🎙️ 系统音频录制</h1>
+        <p class="subtitle">捕获系统声音，实时录制并导出为 MP3 文件</p>
+
+        <div class="info-box">
+            <strong>💡 使用说明：</strong><br>
+            1. 点击"开始录制"后，选择要录制的窗口或标签页<br>
+            2. 勾选<strong>"分享系统音频"</strong>以捕获系统声音<br>
+            3. 录制过程中可实时查看波形<br>
+            4. 点击"停止录制"后自动编码为 MP3，可预览和下载
+        </div>
+
+        <div class="control-panel">
+            <div class="input-group">
+                <label for="audioSource">音频来源:</label>
+                <select id="audioSource">
+                    <option value="system">🎧 系统音频（捕获屏幕/窗口声音）</option>
+                    <option value="microphone">🎙️ 麦克风</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="filename">文件名:</label>
+                <input type="text" id="filename" value="系统录音" placeholder="输入文件名（不含扩展名）">
+            </div>
+
+            <div class="button-group">
+                <button id="start">▶️ 开始录制</button>
+                <button id="stop" disabled>⏹️ 停止录制</button>
+                <button id="download" disabled>💾 下载 MP3</button>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-indicator" id="recordIndicator"></div>
+                <span class="status-label">录制状态:</span>
+                <span class="status-value" id="recordStatus">未录制</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">采样率:</span>
+                <span class="status-value" id="sampleRateDisplay">-</span>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="durationDisplay">00:00</div>
+                <div class="stat-label">录制时长</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="sampleCount">0</div>
+                <div class="stat-label">采样点数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="fileSizeDisplay">0 KB</div>
+                <div class="stat-label">MP3 大小</div>
+            </div>
+        </div>
+
+        <div class="waveform-container">
+            <div class="waveform-label">波形显示</div>
+            <div class="waveform-placeholder" id="waveformPlaceholder">点击"开始录制"以显示实时波形</div>
+            <canvas id="waveformCanvas"></canvas>
+        </div>
+
+        <div class="audio-preview" id="audioPreview">
+            <div class="preview-title">🎧 录音预览</div>
+            <audio id="audioPlayer" controls></audio>
+        </div>
+
+        <div class="log-container">
+            <div class="log-header">
+                <span class="log-title">📋 录制日志</span>
+                <button class="clear-btn" onclick="clearLog()">清空日志</button>
+            </div>
+            <div id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        let audioContext = null;
+        let analyser = null;
+        let sourceNode = null;
+        let processorNode = null;
+        let animFrameId = null;
+        let capturedStream = null;
+        let isRecording = false;
+        let recordingStartTime = 0;
+        let durationTimer = null;
+        let recordedSamples = [];
+        let totalSampleCount = 0;
+        let mp3Blob = null;
+
+        const log = (msg, type = 'info') => {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            const ts = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            entry.textContent = `[${ts}] ${msg}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        };
+
+        const clearLog = () => {
+            document.getElementById('log').innerHTML = '';
+        };
+
+        const updateStatus = (recording) => {
+            const indicator = document.getElementById('recordIndicator');
+            const status = document.getElementById('recordStatus');
+            if (recording) {
+                indicator.className = 'status-indicator recording';
+                status.textContent = '录制中';
+            } else {
+                indicator.className = 'status-indicator';
+                status.textContent = '未录制';
+            }
+        };
+
+        const updateDuration = () => {
+            if (recordingStartTime > 0) {
+                const secs = Math.floor((Date.now() - recordingStartTime) / 1000);
+                const mins = Math.floor(secs / 60).toString().padStart(2, '0');
+                const s = (secs % 60).toString().padStart(2, '0');
+                document.getElementById('durationDisplay').textContent = `${mins}:${s}`;
+            }
+            document.getElementById('sampleCount').textContent = totalSampleCount.toLocaleString();
+        };
+
+        const startDurationTimer = () => {
+            durationTimer = setInterval(updateDuration, 500);
+        };
+
+        const stopDurationTimer = () => {
+            if (durationTimer) {
+                clearInterval(durationTimer);
+                durationTimer = null;
+            }
+        };
+
+        function startWaveform(stream) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            sourceNode = audioContext.createMediaStreamSource(stream);
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 2048;
+            sourceNode.connect(analyser);
+
+            const canvas = document.getElementById('waveformCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.style.display = 'block';
+            document.getElementById('waveformPlaceholder').style.display = 'none';
+
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = canvas.offsetWidth * dpr;
+            canvas.height = 100 * dpr;
+            ctx.scale(dpr, dpr);
+
+            const W = canvas.offsetWidth;
+            const H = 100;
+
+            function draw() {
+                animFrameId = requestAnimationFrame(draw);
+                const bufLen = analyser.frequencyBinCount;
+                const data = new Uint8Array(bufLen);
+                analyser.getByteTimeDomainData(data);
+
+                ctx.fillStyle = '#1e1e1e';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 0.5;
+                ctx.beginPath();
+                ctx.moveTo(0, H / 2);
+                ctx.lineTo(W, H / 2);
+                ctx.stroke();
+
+                const gradient = ctx.createLinearGradient(0, 0, W, 0);
+                gradient.addColorStop(0, '#667eea');
+                gradient.addColorStop(1, '#764ba2');
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+
+                const sliceW = W / bufLen;
+                let x = 0;
+                for (let i = 0; i < bufLen; i++) {
+                    const v = data[i] / 128.0;
+                    const y = (v * H) / 2;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                    x += sliceW;
+                }
+                ctx.lineTo(W, H / 2);
+                ctx.stroke();
+            }
+            draw();
+        }
+
+        function stopWaveform() {
+            if (animFrameId) {
+                cancelAnimationFrame(animFrameId);
+                animFrameId = null;
+            }
+            document.getElementById('waveformCanvas').style.display = 'none';
+            document.getElementById('waveformPlaceholder').style.display = 'block';
+            document.getElementById('waveformPlaceholder').textContent = '录制已停止，可下载 MP3 或重新录制';
+        }
+
+        function startSampling(stream) {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                sourceNode = audioContext.createMediaStreamSource(stream);
+            }
+
+            processorNode = audioContext.createScriptProcessor(4096, 1, 1);
+            recordedSamples = [];
+            totalSampleCount = 0;
+
+            processorNode.onaudioprocess = (e) => {
+                if (!isRecording) return;
+                const input = e.inputBuffer.getChannelData(0);
+                const copy = new Float32Array(input.length);
+                copy.set(input);
+                recordedSamples.push(copy);
+                totalSampleCount += input.length;
+            };
+
+            sourceNode.connect(processorNode);
+            processorNode.connect(audioContext.destination);
+        }
+
+        function stopSampling() {
+            if (processorNode) {
+                processorNode.disconnect();
+                processorNode = null;
+            }
+            if (sourceNode) {
+                sourceNode.disconnect();
+                sourceNode = null;
+            }
+            if (audioContext) {
+                audioContext.close();
+                audioContext = null;
+            }
+            analyser = null;
+        }
+
+        function floatTo16BitPCM(float32Array) {
+            const int16 = new Int16Array(float32Array.length);
+            for (let i = 0; i < float32Array.length; i++) {
+                const s = Math.max(-1, Math.min(1, float32Array[i]));
+                int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+            return int16;
+        }
+
+        async function encodeToMp3(chunks, inputSampleRate) {
+            let totalLen = 0;
+            chunks.forEach(c => totalLen += c.length);
+            const merged = new Float32Array(totalLen);
+            let offset = 0;
+            chunks.forEach(c => {
+                merged.set(c, offset);
+                offset += c.length;
+            });
+
+            log(`📊 合并完成: ${merged.length} 个采样点, 时长 ${(merged.length / inputSampleRate).toFixed(2)}s`, 'info');
+
+            const targetRate = 44100;
+            let samples;
+            if (inputSampleRate !== targetRate) {
+                log(`🔄 重采样: ${inputSampleRate}Hz → ${targetRate}Hz`, 'info');
+                const ratio = inputSampleRate / targetRate;
+                const newLen = Math.floor(merged.length / ratio);
+                samples = new Float32Array(newLen);
+                for (let i = 0; i < newLen; i++) {
+                    samples[i] = merged[Math.floor(i * ratio)];
+                }
+            } else {
+                samples = merged;
+            }
+
+            const pcmData = floatTo16BitPCM(samples);
+
+            log('🔄 正在编码 MP3（128kbps, 单声道）...', 'info');
+
+            const mp3Encoder = new lamejs.Mp3Encoder(1, targetRate, 128);
+            const blockSize = 1152;
+            const mp3Data = [];
+
+            for (let i = 0; i < pcmData.length; i += blockSize) {
+                const chunk = pcmData.subarray(i, i + blockSize);
+                const buf = mp3Encoder.encodeBuffer(chunk);
+                if (buf.length > 0) mp3Data.push(buf);
+                if (i % (blockSize * 500) === 0 && i > 0) {
+                    await new Promise(r => setTimeout(r, 0));
+                }
+            }
+
+            const endBuf = mp3Encoder.flush();
+            if (endBuf.length > 0) mp3Data.push(endBuf);
+
+            const result = new Blob(mp3Data, { type: 'audio/mp3' });
+            log(`✅ MP3 编码完成: ${(result.size / 1024).toFixed(1)} KB`, 'success');
+            return result;
+        }
+
+        document.getElementById('start').onclick = async () => {
+            const sourceType = document.getElementById('audioSource').value;
+
+            try {
+                log('🔗 正在请求音频权限...', 'warning');
+
+                let stream;
+                if (sourceType === 'system') {
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                        log('❌ 当前浏览器不支持系统音频录制，请使用 Chrome 或 Edge', 'error');
+                        return;
+                    }
+
+                    stream = await navigator.mediaDevices.getDisplayMedia({
+                        video: { width: 1, height: 1 },
+                        audio: {
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: false
+                        }
+                    });
+
+                    stream.getVideoTracks().forEach(t => t.stop());
+
+                    if (stream.getAudioTracks().length === 0) {
+                        log('❌ 未检测到音频轨道！请确保勾选了"分享系统音频"', 'error');
+                        stream.getTracks().forEach(t => t.stop());
+                        return;
+                    }
+                } else {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: false
+                        }
+                    });
+                }
+
+                capturedStream = stream;
+
+                const audioTracks = stream.getAudioTracks();
+                const detectedRate = audioTracks[0].getSettings().sampleRate || 48000;
+                document.getElementById('sampleRateDisplay').textContent = detectedRate + ' Hz';
+                log(`📊 音频轨道: ${audioTracks[0].label || '未命名'}, 采样率=${detectedRate}Hz`, 'info');
+
+                startWaveform(stream);
+                startSampling(stream);
+
+                isRecording = true;
+                recordingStartTime = Date.now();
+                mp3Blob = null;
+                startDurationTimer();
+                updateStatus(true);
+
+                document.getElementById('start').disabled = true;
+                document.getElementById('stop').disabled = false;
+                document.getElementById('download').disabled = true;
+                document.getElementById('audioPreview').classList.remove('active');
+
+                log('✅ 录制已开始', 'success');
+
+                if (sourceType === 'system') {
+                    audioTracks[0].onended = () => {
+                        log('🔴 用户停止了音频分享', 'warning');
+                        stopRecording();
+                    };
+                }
+
+            } catch (error) {
+                if (error.name === 'NotAllowedError') {
+                    log('❌ 用户取消了音频请求', 'error');
+                } else {
+                    log(`❌ 启动失败: ${error.message}`, 'error');
+                }
+                console.error(error);
+            }
+        };
+
+        document.getElementById('stop').onclick = () => {
+            stopRecording();
+        };
+
+        async function stopRecording() {
+            if (!isRecording) return;
+            isRecording = false;
+
+            stopDurationTimer();
+            stopWaveform();
+            updateStatus(false);
+
+            if (capturedStream) {
+                capturedStream.getTracks().forEach(t => t.stop());
+                capturedStream = null;
+            }
+
+            document.getElementById('start').disabled = false;
+            document.getElementById('stop').disabled = true;
+
+            log('⏹️ 录制已停止', 'warning');
+
+            if (recordedSamples.length === 0) {
+                log('❌ 没有录制到数据', 'error');
+                stopSampling();
+                return;
+            }
+
+            const downloadBtn = document.getElementById('download');
+            downloadBtn.textContent = '⏳ 编码中...';
+            downloadBtn.disabled = true;
+
+            try {
+                const sampleRate = audioContext ? audioContext.sampleRate : 44100;
+                stopSampling();
+
+                mp3Blob = await encodeToMp3(recordedSamples, sampleRate);
+
+                document.getElementById('fileSizeDisplay').textContent =
+                    mp3Blob.size > 1024 * 1024
+                        ? `${(mp3Blob.size / 1024 / 1024).toFixed(1)} MB`
+                        : `${(mp3Blob.size / 1024).toFixed(1)} KB`;
+
+                const player = document.getElementById('audioPlayer');
+                player.src = URL.createObjectURL(mp3Blob);
+                document.getElementById('audioPreview').classList.add('active');
+
+                downloadBtn.textContent = '💾 下载 MP3';
+                downloadBtn.disabled = false;
+
+                log('🎵 MP3 已就绪，可预览或下载', 'success');
+            } catch (err) {
+                log(`❌ MP3 编码失败: ${err.message}`, 'error');
+                console.error(err);
+                stopSampling();
+                downloadBtn.textContent = '💾 下载 MP3';
+                downloadBtn.disabled = true;
+            }
+        }
+
+        document.getElementById('download').onclick = () => {
+            if (!mp3Blob) {
+                log('❌ 没有可下载的音频', 'error');
+                return;
+            }
+
+            const filename = document.getElementById('filename').value || '系统录音';
+            const now = new Date();
+            const ts = now.getFullYear()
+                + String(now.getMonth() + 1).padStart(2, '0')
+                + String(now.getDate()).padStart(2, '0')
+                + '_'
+                + String(now.getHours()).padStart(2, '0')
+                + String(now.getMinutes()).padStart(2, '0')
+                + String(now.getSeconds()).padStart(2, '0');
+
+            const fullName = `${filename}_${ts}.mp3`;
+
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(mp3Blob);
+            a.download = fullName;
+            a.click();
+            URL.revokeObjectURL(a.href);
+
+            log(`⬇️ 已下载: ${fullName} (${(mp3Blob.size / 1024).toFixed(1)} KB)`, 'success');
+        };
+
+        log('🎤 系统音频录制工具已就绪', 'info');
+        log('💡 请在上方选择音频来源，然后点击"开始录制"', 'info');
+        updateStatus(false);
+
+        window.onbeforeunload = () => {
+            if (isRecording) {
+                isRecording = false;
+                stopSampling();
+            }
+        };
+
+        // 查看源码功能
+        let sourceModalVisible = false;
+
+        function toggleSourceView() {
+            const modal = document.getElementById('sourceModal');
+            const sourceCodeElement = document.getElementById('sourceCode');
+            
+            if (!sourceModalVisible) {
+                fetch(window.location.href)
+                    .then(response => response.text())
+                    .then(html => {
+                        sourceCodeElement.textContent = html;
+                        modal.classList.add('active');
+                        sourceModalVisible = true;
+                    })
+                    .catch(() => {
+                        sourceCodeElement.textContent = document.documentElement.outerHTML;
+                        modal.classList.add('active');
+                        sourceModalVisible = true;
+                    });
+            } else {
+                modal.classList.remove('active');
+                sourceModalVisible = false;
+            }
+        }
+
+        document.getElementById('sourceModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                toggleSourceView();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && sourceModalVisible) {
+                toggleSourceView();
+            }
+        });
+
+        // 下载本页面功能
+        function downloadPage() {
+            fetch(window.location.href)
+                .then(response => response.text())
+                .then(html => {
+                    const blob = new Blob([html], { type: 'text/html' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = (document.title.replace(/[\\/:*?"<>|]/g, '_') || 'page') + '.html';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                })
+                .catch(() => {
+                    alert('下载失败，请重试');
+                });
+        }
+    </script>
+</body>
+</html>

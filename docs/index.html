@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM ASR 调试工具集</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .github-link {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .github-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .tool-card {
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8ebff 100%);
+            border-radius: 12px;
+            padding: 18px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tool-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px rgba(102, 126, 234, 0.25);
+            border-color: #667eea;
+        }
+
+        .tool-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .tool-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .tool-title {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .tool-description {
+            color: #666;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .tool-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+            margin-right: 4px;
+            margin-bottom: 4px;
+        }
+
+        .tool-badge.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .tool-badge.info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .quick-actions {
+            background: #f8f9ff;
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 30px;
+        }
+
+        .quick-actions h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .action-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            color: #667eea;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .action-btn:hover {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #f0f0f0;
+            color: #999;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 28px;
+            }
+
+            .tools-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tool-card {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 背景粒子连线 Canvas -->
+<canvas id="bgCanvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; opacity: 1; pointer-events: none;"></canvas>
+
+<div class="container">
+    <a href="https://github.com/DavinQi/ASR-Tools" target="_blank" class="github-link">
+        <svg height="16" width="16" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path>
+        </svg>
+        GitHub
+    </a>
+    <div class="header">
+        <h1>🎯 CRM ASR 调试工具集</h1>
+        <p>一站式语音识别与 AI 对话调试平台</p>
+    </div>
+
+    <div class="tools-grid">
+        <!-- 工具卡片 1: lod-media.html -->
+        <div class="tool-card" onclick="window.location.href='lod-media.html'">
+            <span class="tool-icon">🎤</span>
+            <h2 class="tool-title">实时语音识别</h2>
+            <p class="tool-description">
+                捕获系统音频进行实时 Fun-ASR 语音识别，支持 WebSocket 流式传输，即时显示识别结果。
+            </p>
+            <div>
+                <span class="tool-badge">WebSocket</span>
+                <span class="tool-badge secondary">实时录音</span>
+                <span class="tool-badge info">系统音频</span>
+            </div>
+        </div>
+
+        <!-- 工具卡片 2: chat-aliAgent-Stream.html -->
+        <div class="tool-card" onclick="window.location.href='chat-aliAgent-Stream.html'">
+            <span class="tool-icon">🤖</span>
+            <h2 class="tool-title">AI Agent 对话</h2>
+            <p class="tool-description">
+                阿里云百炼智能助手流式对话，支持思考过程展示、会话管理，提供流畅的打字机效果。
+            </p>
+            <div>
+                <span class="tool-badge">SSE 流式</span>
+                <span class="tool-badge secondary">AI 对话</span>
+                <span class="tool-badge info">会话保持</span>
+            </div>
+        </div>
+
+        <!-- 工具卡片 3: lod-webm.html -->
+        <div class="tool-card" onclick="window.location.href='lod-webm-many.html'">
+            <span class="tool-icon">🎵</span>
+            <h2 class="tool-title">多格式音频流提取</h2>
+            <p class="tool-description">
+                上传音频文件，模拟双声道音频流处理，支持左右声道独立配置和实时识别。
+                支持格式：WebM、MP3、WAV、OGG、M4A、FLAC、AAC 等浏览器支持的音频格式
+            </p>
+            <div>
+                <span class="tool-badge">文件上传</span>
+                <span class="tool-badge secondary">双声道</span>
+                <span class="tool-badge info">PCM 转换</span>
+            </div>
+        </div>
+
+        <!-- 工具卡片 4: local-docker.html -->
+        <div class="tool-card" onclick="window.location.href='local-docker.html'">
+            <span class="tool-icon">🐳</span>
+            <h2 class="tool-title">本地 Docker 测试</h2>
+            <p class="tool-description">
+                本地 Docker 环境下的 ASR 服务测试工具，用于验证容器化部署的语音识别服务。
+            </p>
+            <div>
+                <span class="tool-badge">Docker</span>
+                <span class="tool-badge secondary">本地测试</span>
+                <span class="tool-badge info">服务验证</span>
+            </div>
+        </div>
+
+
+        <!-- 工具卡片 5: system-audio-to-mp3.html -->
+        <div class="tool-card" onclick="window.location.href='system-audio-to-mp3.html'">
+            <span class="tool-icon">🎶</span>
+            <h2 class="tool-title">本地录音下载</h2>
+            <p class="tool-description">
+                本地录音下载，用于下载系统录音文件，并转换为 MP3 格式。
+            </p>
+            <div>
+                <span class="tool-badge">MP3</span>
+                <span class="tool-badge secondary">本地录音</span>
+                <span class="tool-badge info">数据测试</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <h3>⚡ 快速操作</h3>
+        <div class="action-list">
+            <a href="lod-media.html" class="action-btn">🎤 开始录音</a>
+            <a href="chat-aliAgent-Stream.html" class="action-btn">🤖 新建对话</a>
+            <a href="lod-webm.html" class="action-btn">🎵 上传音频</a>
+            <a href="local-docker.html" class="action-btn">🐳 Docker 测试</a>
+            <a href="system-audio-to-mp3.html" class="action-btn">🎶MP3录音下载</a>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>💡 提示：所有工具均连接到后端 ASR 服务 (ws://localhost:8080/ws/asr)</p>
+        <p style="margin-top: 10px;">© 2026 CRM ASR 调试工具集 | 版本 1.0</p>
+    </div>
+</div>
+
+<script>
+    // 添加键盘快捷键支持
+    document.addEventListener('keydown', function(e) {
+        if (e.key === '1') {
+            window.location.href = 'lod-media.html';
+        } else if (e.key === '2') {
+            window.location.href = 'chat-aliAgent-Stream.html';
+        } else if (e.key === '3') {
+            window.location.href = 'lod-webm.html';
+        } else if (e.key === '4') {
+            window.location.href = 'local-docker.html';
+        }
+    });
+
+    // 添加工具卡片悬停音效（可选）
+    const cards = document.querySelectorAll('.tool-card');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', () => {
+            card.style.transform = 'translateY(-4px) scale(1.01)';
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'translateY(0) scale(1)';
+        });
+    });
+</script>
+
+<!-- 底部小鱼跳动画 Canvas -->
+<canvas id="fishCanvas" style="position: fixed; bottom: 0; left: 0; width: 100%; height: 140px; z-index: 2; opacity: 0.8; cursor: crosshair;"></canvas>
+
+<script>
+/* ========== 背景粒子连线 ========== */
+(function() {
+    var canvas = document.getElementById('bgCanvas');
+    var ctx = canvas.getContext('2d');
+    var W, H, particles = [];
+    var PARTICLE_COUNT = 90;
+    var CONNECT_DISTANCE = 160;
+    var MOUSE_DISTANCE = 220;
+    function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    var mouse = { x: null, y: null };
+    window.addEventListener('mousemove', function(e) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+    });
+    window.addEventListener('mouseleave', function() {
+        mouse.x = null;
+        mouse.y = null;
+    });
+
+    function Particle() {
+        this.x = Math.random() * W;
+        this.y = Math.random() * H;
+        this.vx = (Math.random() - 0.5) * 1.0;
+        this.vy = (Math.random() - 0.5) * 1.0;
+        this.size = Math.random() * 2.5 + 1.5;
+    }
+    Particle.prototype.update = function() {
+        this.x += this.vx;
+        this.y += this.vy;
+        if (this.x < 0 || this.x > W) this.vx *= -1;
+        if (this.y < 0 || this.y > H) this.vy *= -1;
+    };
+    Particle.prototype.draw = function() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(200,240,255,0.95)';
+        ctx.fill();
+        // 发光效果
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size + 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(200,240,255,0.15)';
+        ctx.fill();
+    };
+
+    for (var i = 0; i < PARTICLE_COUNT; i++) particles.push(new Particle());
+
+    function animate() {
+        ctx.clearRect(0, 0, W, H);
+        for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            p.update();
+            p.draw();
+            for (var j = i + 1; j < particles.length; j++) {
+                var p2 = particles[j];
+                var dx = p.x - p2.x, dy = p.y - p2.y;
+                var dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < CONNECT_DISTANCE) {
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.strokeStyle = 'rgba(180,230,255,' + (1 - dist / CONNECT_DISTANCE) * 0.55 + ')';
+                    ctx.lineWidth = 1.3;
+                    ctx.stroke();
+                }
+            }
+            if (mouse.x !== null) {
+                var dx = p.x - mouse.x, dy = p.y - mouse.y;
+                var dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < MOUSE_DISTANCE) {
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(mouse.x, mouse.y);
+                    ctx.strokeStyle = 'rgba(180,230,255,' + (1 - dist / MOUSE_DISTANCE) * 0.7 + ')';
+                    ctx.lineWidth = 1.3;
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(animate);
+    }
+    animate();
+})();
+
+/* ========== 底部小鱼跳跃 ========== */
+(function() {
+    var canvas = document.getElementById('fishCanvas');
+    var ctx = canvas.getContext('2d');
+    var W, H;
+
+    function resize() {
+        W = canvas.width = canvas.offsetWidth || window.innerWidth;
+        H = canvas.height = canvas.offsetHeight || 140;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    var MACARON_COLORS = ['#FFB7B2', '#B5EAD7', '#FFDAC1', '#C7CEEA', '#A2D2FF', '#FFCB9A', '#B8E0D2', '#FFD1BA'];
+
+    function randomMacaronColor() {
+        return MACARON_COLORS[Math.floor(Math.random() * MACARON_COLORS.length)];
+    }
+
+    var fish = {
+        x: 100, y: H * 0.6, vx: 1.0, angle: 0,
+        color: '#ff9f43', scale: 1.0,
+        baseY: H * 0.6, wavePhase: Math.random() * Math.PI * 2,
+        wavePhase2: Math.random() * Math.PI * 2,
+        prevY: H * 0.6, splashCooldown: 0,
+        alive: true, respawnTimer: 0
+    };
+
+    function resetFishPath() {
+        fish.baseY = H * (0.45 + Math.random() * 0.25);
+        fish.wavePhase = Math.random() * Math.PI * 2;
+        fish.wavePhase2 = Math.random() * Math.PI * 2;
+        fish.scale = 0.6 + Math.random() * 0.8;
+    }
+
+    function createExplosion(x, y) {
+        var count = 30 + Math.floor(Math.random() * 20);
+        for (var i = 0; i < count; i++) {
+            var angle = Math.random() * Math.PI * 2;
+            var speed = 1 + Math.random() * 4;
+            splashes.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - Math.random() * 3,
+                radius: 2 + Math.random() * 4,
+                color: SPLASH_COLORS[Math.floor(Math.random() * SPLASH_COLORS.length)],
+                alpha: 1,
+                life: 1
+            });
+        }
+        var nCount = 6 + Math.floor(Math.random() * 6);
+        for (var i = 0; i < nCount; i++) {
+            var angle = Math.random() * Math.PI * 2;
+            var speed = 1 + Math.random() * 2.5;
+            notes.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - Math.random() * 3,
+                text: NOTES_CHARS[Math.floor(Math.random() * NOTES_CHARS.length)],
+                color: SPLASH_COLORS[Math.floor(Math.random() * SPLASH_COLORS.length)],
+                fontSize: 14 + Math.random() * 12,
+                rotation: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 0.15,
+                alpha: 1,
+                life: 1
+            });
+        }
+    }
+
+    canvas.addEventListener('click', function(e) {
+        if (!fish.alive) return;
+        var rect = canvas.getBoundingClientRect();
+        var mx = e.clientX - rect.left;
+        var my = e.clientY - rect.top;
+        var dx = mx - fish.x;
+        var dy = my - fish.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var hitRadius = 38 * fish.scale;
+        if (dist < hitRadius) {
+            fish.alive = false;
+            fish.respawnTimer = 90;
+            createExplosion(fish.x, fish.y);
+        }
+    });
+
+    var splashes = [];
+    var SPLASH_COLORS = ['#FFB7B2', '#B5EAD7', '#FFDAC1', '#C7CEEA', '#A2D2FF', '#FFCB9A', '#B8E0D2', '#FFD1BA'];
+    var NOTES_CHARS = ['♪', '♫', '♩', '♬', '♭', '♯'];
+    var notes = [];
+
+    function createSplash(x, y) {
+        var count = 8 + Math.floor(Math.random() * 6);
+        for (var i = 0; i < count; i++) {
+            var angle = Math.random() * Math.PI * 2;
+            var speed = 0.5 + Math.random() * 2.5;
+            splashes.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: -Math.random() * 3 - 0.5,
+                radius: 1.5 + Math.random() * 3,
+                color: SPLASH_COLORS[Math.floor(Math.random() * SPLASH_COLORS.length)],
+                alpha: 1,
+                life: 1
+            });
+        }
+    }
+
+    function createNotes(x, y) {
+        var count = 2 + Math.floor(Math.random() * 3);
+        for (var i = 0; i < count; i++) {
+            var angle = Math.random() * Math.PI * 2;
+            var speed = 0.5 + Math.random() * 1.5;
+            notes.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: -Math.random() * 3 - 1,
+                text: NOTES_CHARS[Math.floor(Math.random() * NOTES_CHARS.length)],
+                color: SPLASH_COLORS[Math.floor(Math.random() * SPLASH_COLORS.length)],
+                fontSize: 12 + Math.random() * 8,
+                rotation: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 0.1,
+                alpha: 1,
+                life: 1
+            });
+        }
+    }
+
+    function updateAndDrawSplashes() {
+        for (var i = splashes.length - 1; i >= 0; i--) {
+            var s = splashes[i];
+            s.x += s.vx;
+            s.y += s.vy;
+            s.vy += 0.15;
+            s.life -= 0.02;
+            s.alpha = Math.max(0, s.life);
+
+            if (s.life <= 0) {
+                splashes.splice(i, 1);
+                continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = s.alpha;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+            ctx.fillStyle = s.color;
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+
+    function updateAndDrawNotes() {
+        for (var i = notes.length - 1; i >= 0; i--) {
+            var n = notes[i];
+            n.x += n.vx;
+            n.y += n.vy;
+            n.vy += 0.08;
+            n.rotation += n.rotSpeed;
+            n.life -= 0.015;
+            n.alpha = Math.max(0, n.life);
+
+            if (n.life <= 0) {
+                notes.splice(i, 1);
+                continue;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = n.alpha;
+            ctx.translate(n.x, n.y);
+            ctx.rotate(n.rotation);
+            ctx.font = 'bold ' + n.fontSize + 'px Arial, sans-serif';
+            ctx.fillStyle = n.color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(n.text, 0, 0);
+            ctx.restore();
+        }
+    }
+
+    function drawOneFish() {
+        ctx.save();
+        ctx.translate(fish.x, fish.y);
+        ctx.rotate(fish.angle);
+        ctx.scale(fish.scale, fish.scale);
+
+        // 鱼身
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 30, 15, 0, 0, Math.PI * 2);
+        ctx.fillStyle = fish.color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 鱼尾
+        ctx.beginPath();
+        ctx.moveTo(-28, 0);
+        ctx.lineTo(-46, -14);
+        ctx.lineTo(-46, 14);
+        ctx.closePath();
+        ctx.fillStyle = fish.color;
+        ctx.fill();
+        ctx.stroke();
+
+        // 鱼鳍
+        ctx.beginPath();
+        ctx.moveTo(0, -12);
+        ctx.quadraticCurveTo(8, -22, 16, -14);
+        ctx.quadraticCurveTo(10, -10, 0, -12);
+        ctx.fillStyle = fish.color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 鱼眼
+        ctx.beginPath();
+        ctx.arc(16, -4, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'white';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(17, -4, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#333';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(18, -5, 1, 0, Math.PI * 2);
+        ctx.fillStyle = 'white';
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawWaterLine() {
+        ctx.beginPath();
+        ctx.moveTo(0, H * 0.45);
+        for (var i = 0; i <= W; i += 8) {
+            ctx.lineTo(i, H * 0.45 + Math.sin((i + Date.now() * 0.004) * 0.025) * 5);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+    }
+
+    function drawBubbles() {
+        var time = Date.now() * 0.001;
+        for (var i = 0; i < 5; i++) {
+            var bx = (Math.sin(time * 0.7 + i * 2.5) * 0.5 + 0.5) * W * 0.8 + W * 0.1;
+            var by = H * 0.5 - ((time * 30 + i * 40) % (H * 0.5));
+            var br = 3 + Math.sin(time + i) * 1.5;
+            ctx.beginPath();
+            ctx.arc(bx, by, Math.max(1, br), 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.25)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+    }
+
+    function animateFish() {
+        ctx.clearRect(0, 0, W, H);
+
+        drawWaterLine();
+        drawBubbles();
+
+        if (fish.alive) {
+            fish.prevY = fish.y;
+            fish.x += fish.vx;
+
+            // 游动曲线（正弦波叠加）
+            var t = fish.x * 0.02;
+            fish.y = fish.baseY +
+                Math.sin(t + fish.wavePhase) * 10 +
+                Math.sin(t * 1.7 + fish.wavePhase2) * 6 +
+                Math.sin(t * 0.5 + fish.wavePhase * 0.3) * 3;
+
+            var dy = fish.y - fish.prevY;
+            fish.angle = Math.atan2(dy, fish.vx);
+
+            // 向下游时产生水花和音符
+            if (fish.splashCooldown > 0) fish.splashCooldown--;
+            if (dy > 0.3 && fish.splashCooldown === 0) {
+                createSplash(fish.x - 20, fish.y + 8);
+                createNotes(fish.x - 20, fish.y + 8);
+                fish.splashCooldown = 8;
+            }
+
+            if (fish.x > W + 60) {
+                fish.x = -60;
+                fish.color = randomMacaronColor();
+                resetFishPath();
+            }
+
+            drawOneFish();
+        } else {
+            fish.respawnTimer--;
+            if (fish.respawnTimer <= 0) {
+                fish.alive = true;
+                fish.x = -60;
+                fish.color = randomMacaronColor();
+                resetFishPath();
+            }
+        }
+
+        updateAndDrawSplashes();
+        updateAndDrawNotes();
+        requestAnimationFrame(animateFish);
+    }
+    animateFish();
+})();
+</script>
+</body>
+</html>

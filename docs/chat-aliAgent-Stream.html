@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent 智能对话（流式）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 25px;
+            max-width: 900px;
+            width: 100%;
+            max-height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .config-section {
+            margin-bottom: 12px;
+            padding: 12px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+
+        .config-title {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .input-group {
+            margin-bottom: 10px;
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .chat-container {
+            flex: 1;
+            min-height: 200px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .chat-header {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-clear-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        .chat-clear-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .chat-message {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+            word-wrap: break-word;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-message.user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+            color: white;
+        }
+
+        .chat-message.ai {
+            background: #f0f2f5;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+            color: #333;
+        }
+
+        /*.chat-message.error {*/
+        /*    background: #ffebee;*/
+        /*    align-self: flex-start;*/
+        /*    border-bottom-left-radius: 2px;*/
+        /*    color: #c62828;*/
+        /*}*/
+
+
+        /*.chat-message.ai {*/
+        /*    background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);*/
+        /*    align-self: flex-start;*/
+        /*    border-bottom-left-radius: 2px;*/
+        /*    color: #e65100;*/
+        /*    border: 1px solid #ffe082;*/
+        /*}*/
+
+        .chat-message.error {
+            background: #ffebee;
+            align-self: flex-start;
+            border-bottom-left-radius: 2px;
+            color: #c62828;
+        }
+
+        .chat-message-meta {
+            font-size: 10px;
+            margin-bottom: 4px;
+            opacity: 0.7;
+        }
+
+        .chat-message-text {
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        /* 思考过程样式 */
+        .thoughts-section {
+            background: #e8e8e8;
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            color: #666;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .thoughts-section:hover {
+            background: #d8d8d8;
+        }
+
+        .thoughts-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-weight: bold;
+            color: #999;
+        }
+
+        .thoughts-toggle {
+            font-size: 10px;
+            color: #999;
+        }
+
+        .thoughts-content {
+            display: none;
+            margin-top: 4px;
+            padding-left: 8px;
+            border-left: 2px solid #ccc;
+        }
+
+        .thoughts-content.expanded {
+            display: block;
+        }
+
+        .typing-indicator {
+            display: inline-block;
+            animation: blink 1s infinite;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .chat-empty {
+            text-align: center;
+            color: #bbb;
+            padding: 40px 20px;
+            font-style: italic;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            padding: 15px;
+            background: #f8f9ff;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: none;
+            min-height: 44px;
+            max-height: 120px;
+            font-family: inherit;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            min-width: 80px;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .stop-btn {
+            padding: 12px 20px;
+            background: #ff4d4f;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            min-width: 80px;
+        }
+
+        .stop-btn:hover {
+            background: #ff7875;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 77, 79, 0.4);
+        }
+
+        .session-info {
+            padding: 8px 12px;
+            background: #fff3cd;
+            border-left: 3px solid #ffc107;
+            border-radius: 4px;
+            margin-top: 12px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #856404;
+            flex-shrink: 0;
+        }
+
+        .status-panel {
+            padding: 10px;
+            background: #f0f2f5;
+            border-radius: 8px;
+            margin-bottom: 0;
+            flex-shrink: 0;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+
+        .status-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .status-label {
+            color: #666;
+        }
+
+        .status-value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .status-value.active {
+            color: #52c41a;
+        }
+
+        .status-value.inactive {
+            color: #ff4d4f;
+        }
+
+        .status-value.streaming {
+            color: #1890ff;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 15px;
+                max-height: calc(100vh - 20px);
+            }
+
+            h1 {
+                font-size: 20px;
+                margin-bottom: 12px;
+            }
+
+            .config-section {
+                padding: 10px;
+            }
+
+            .input-group input {
+                padding: 8px 12px;
+                font-size: 13px;
+            }
+
+            .chat-message {
+                max-width: 85%;
+                padding: 10px 14px;
+                font-size: 13px;
+            }
+
+            .message-input {
+                padding: 10px 12px;
+                font-size: 13px;
+            }
+
+            .send-btn, .stop-btn {
+                padding: 10px 20px;
+                font-size: 13px;
+                min-width: 70px;
+            }
+        }
+
+        @media (max-height: 700px) {
+            .container {
+                padding: 12px;
+            }
+
+            h1 {
+                font-size: 18px;
+                margin-bottom: 10px;
+            }
+
+            .config-section {
+                padding: 8px;
+                margin-bottom: 8px;
+            }
+
+            .input-group {
+                margin-bottom: 8px;
+            }
+
+            .session-info,
+            .status-panel {
+                margin-bottom: 8px;
+                padding: 8px;
+                font-size: 11px;
+            }
+
+            .chat-container {
+                min-height: 150px;
+            }
+        }
+
+        /* 右侧便签按钮样式 */
+        .top-right-buttons {
+            position: fixed;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 1000;
+        }
+
+        .top-btn {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            padding: 14px 6px;
+            border: none;
+            border-radius: 8px 0 0 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: -2px 2px 10px rgba(0,0,0,0.15);
+            backdrop-filter: blur(10px);
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+            color: white;
+            background: rgba(156, 39, 176, 0.9);
+        }
+
+        .top-btn:hover {
+            transform: translateX(-4px);
+            box-shadow: -4px 4px 16px rgba(0,0,0,0.2);
+        }
+
+        .top-btn.home {
+            background: rgba(76, 175, 80, 0.9);
+        }
+
+        .top-btn.home:hover {
+            background: #4caf50;
+        }
+
+        .top-btn.download {
+            background: rgba(33, 150, 243, 0.9);
+        }
+
+        .top-btn.download:hover {
+            background: #2196F3;
+        }
+
+        /* 源码模态框样式 */
+        .source-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            pointer-events: none;
+        }
+
+        .source-modal.active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .source-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 90%;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .source-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .source-header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .source-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            flex: none;
+            transition: all 0.3s ease;
+            user-select: none;
+            position: relative;
+        }
+
+        .source-close::before,
+        .source-close::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 2px;
+            background: white;
+            border-radius: 1px;
+        }
+
+        .source-close::before {
+            transform: rotate(45deg);
+        }
+
+        .source-close::after {
+            transform: rotate(-45deg);
+        }
+
+        .source-close:hover {
+            background: rgba(255, 255, 255, 0.35);
+            transform: rotate(90deg) scale(1.1);
+        }
+
+        .source-body {
+            padding: 20px;
+            overflow: auto;
+            max-height: calc(90vh - 80px);
+            background: #f8f9fa;
+        }
+
+        .source-code {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #333;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+<!-- 右侧便签按钮 -->
+<div class="top-right-buttons">
+    <button class="top-btn home" onclick="window.location.href='index.html'">
+        回到主页
+    </button>
+    <button class="top-btn" onclick="toggleSourceView()">
+        查看源码
+    </button>
+    <button class="top-btn download" onclick="downloadPage()">
+        下载本页
+    </button>
+</div>
+
+<!-- 源码模态框 -->
+<div class="source-modal" id="sourceModal">
+    <div class="source-content">
+        <div class="source-header">
+            <h3>📄 页面源代码</h3>
+            <button class="source-close" onclick="toggleSourceView()"></button>
+        </div>
+        <div class="source-body">
+            <pre class="source-code" id="sourceCode"></pre>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <h1>🤖 AI Agent 智能对话（流式）</h1>
+
+    <div class="config-section">
+        <div class="config-title">⚙️ 服务配置</div>
+        <div class="input-group">
+            <label for="apiUrl">API 服务地址：</label>
+            <input
+                    type="text"
+                    id="apiUrl"
+                    placeholder="例如: http://localhost:8080/crm/chat/stream/completion"
+                    value="http://localhost:8080/crm/chat/stream/completion"
+            />
+        </div>
+        <div class="input-group">
+            <label for="userId">用户 ID：</label>
+            <input
+                    type="text"
+                    id="userId"
+                    placeholder="例如: user_12345"
+                    value="user_test_001"
+            />
+        </div>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <span>💬 对话窗口（流式输出）</span>
+            <button class="chat-clear-btn" onclick="chatApp.clearChat()">清空记录</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="chat-empty">开始您的智能对话之旅...</div>
+        </div>
+        <div class="input-area">
+            <textarea
+                    class="message-input"
+                    id="messageInput"
+                    placeholder="输入您的问题..."
+                    rows="1"
+            ></textarea>
+            <button class="send-btn" id="sendBtn" onclick="chatApp.sendMessage()">
+                📤 发送
+            </button>
+            <button class="stop-btn" id="stopBtn" onclick="chatApp.stopStreaming()" style="display: none;">
+                ⏹️ 停止
+            </button>
+        </div>
+    </div>
+
+    <div class="session-info" id="sessionInfo">
+        💡 提示：首次对话时 sessionId 为空，系统会自动生成并返回，后续请求将自动携带该 sessionId
+    </div>
+
+    <div class="status-panel">
+        <div class="status-item">
+            <span class="status-label">会话状态：</span>
+            <span class="status-value inactive" id="sessionStatus">未开始</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">当前会话 ID：</span>
+            <span class="status-value" id="currentSessionId">（空）</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">消息数量：</span>
+            <span class="status-value" id="messageCount">0</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">流式状态：</span>
+            <span class="status-value" id="streamingStatus">空闲</span>
+        </div>
+    </div>
+
+
+</div>
+
+<script>
+    class AiAgentChatApp {
+        constructor() {
+            this.sessionId = null;
+            this.messageCount = 0;
+            this.isProcessing = false;
+            this.currentReader = null;
+            this.currentController = null;
+
+            this.initElements();
+            this.initEventListeners();
+        }
+
+        initElements() {
+            this.apiUrlInput = document.getElementById('apiUrl');
+            this.userIdInput = document.getElementById('userId');
+            this.chatMessagesEl = document.getElementById('chatMessages');
+            this.messageInput = document.getElementById('messageInput');
+            this.sendBtn = document.getElementById('sendBtn');
+            this.stopBtn = document.getElementById('stopBtn');
+            this.sessionStatus = document.getElementById('sessionStatus');
+            this.currentSessionId = document.getElementById('currentSessionId');
+            this.messageCountEl = document.getElementById('messageCount');
+            this.streamingStatus = document.getElementById('streamingStatus');
+            this.sessionInfo = document.getElementById('sessionInfo');
+        }
+
+        initEventListeners() {
+            // 回车发送（Shift+Enter 换行）
+            this.messageInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    this.sendMessage();
+                }
+            });
+
+            // 自动调整输入框高度
+            this.messageInput.addEventListener('input', () => {
+                this.messageInput.style.height = 'auto';
+                this.messageInput.style.height = Math.min(this.messageInput.scrollHeight, 120) + 'px';
+            });
+        }
+
+        log(message, type = 'info') {
+            console.log(`[${type.toUpperCase()}]`, message);
+        }
+
+        updateSessionId(newSessionId) {
+            if (newSessionId && newSessionId !== this.sessionId) {
+                this.sessionId = newSessionId;
+                this.currentSessionId.textContent = this.sessionId;
+                this.sessionStatus.textContent = '活跃';
+                this.sessionStatus.className = 'status-value active';
+                this.log(`会话 ID 已更新: ${this.sessionId}`, 'info');
+            }
+        }
+
+        addMessage(text, type, isError = false, thoughts = '') {
+            const emptyState = this.chatMessagesEl.querySelector('.chat-empty');
+            if (emptyState) emptyState.remove();
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${type} ${isError ? 'error' : ''}`;
+
+            const timeStr = new Date().toLocaleTimeString();
+            const label = type === 'user' ? '👤 您' : '🤖 AI';
+
+            let messageHtml = `<div class="chat-message-meta">${label} | ${timeStr}</div>`;
+
+            // 如果有思考过程，添加思考区域
+            if (thoughts && thoughts.trim()) {
+                messageHtml += `
+                    <div class="thoughts-section" onclick="this.querySelector('.thoughts-content').classList.toggle('expanded')">
+                        <div class="thoughts-header">
+                            <span>💭 思考过程</span>
+                            <span class="thoughts-toggle">▼ 点击展开/收起</span>
+                        </div>
+                        <div class="thoughts-content">${thoughts}</div>
+                    </div>
+                `;
+            }
+
+            messageHtml += `<div class="chat-message-text">${text}</div>`;
+            messageDiv.innerHTML = messageHtml;
+
+            this.chatMessagesEl.appendChild(messageDiv);
+            this.chatMessagesEl.scrollTop = this.chatMessagesEl.scrollHeight;
+
+            this.messageCount++;
+            this.messageCountEl.textContent = this.messageCount;
+
+            return messageDiv;
+        }
+
+        showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typingIndicator';
+            typingDiv.className = 'chat-message ai';
+            typingDiv.innerHTML = `
+                <div class="chat-message-meta">🤖 AI | ${new Date().toLocaleTimeString()}</div>
+                <div class="chat-message-text">思考中<span class="typing-indicator">▋</span></div>
+            `;
+            this.chatMessagesEl.appendChild(typingDiv);
+            this.chatMessagesEl.scrollTop = this.chatMessagesEl.scrollHeight;
+        }
+
+        hideTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        updateStreamingStatus(status, className = '') {
+            this.streamingStatus.textContent = status;
+            this.streamingStatus.className = `status-value ${className}`;
+        }
+
+        async sendMessage() {
+            const message = this.messageInput.value.trim();
+            if (!message || this.isProcessing) return;
+
+            const apiUrl = this.apiUrlInput.value.trim();
+            const userId = this.userIdInput.value.trim();
+
+            if (!apiUrl) {
+                this.log('请配置 API 服务地址', 'error');
+                return;
+            }
+
+            if (!userId) {
+                this.log('请配置用户 ID', 'error');
+                return;
+            }
+
+            // 添加用户消息（右侧）
+            this.addMessage(message, 'user');
+            this.messageInput.value = '';
+            this.messageInput.style.height = 'auto';
+
+            // 显示正在输入
+            this.showTypingIndicator();
+            this.isProcessing = true;
+            this.sendBtn.disabled = true;
+            this.stopBtn.style.display = 'inline-block';
+            this.updateStreamingStatus('流式接收中...', 'streaming');
+
+            try {
+                this.log(`发送流式请求到: ${apiUrl}`, 'info');
+
+                const requestBody = {
+                    prompt: message,
+                    crmUserId: userId,
+                    sessionId: this.sessionId || ''
+                };
+
+                this.log(`请求参数 - sessionId: ${this.sessionId || '(空)'}, userId: ${userId}`, 'info');
+
+                // 创建 AbortController 用于取消请求
+                this.currentController = new AbortController();
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody),
+                    signal: this.currentController.signal
+                });
+
+                this.hideTypingIndicator();
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                // 创建 AI 消息容器用于流式更新
+                const aiMessageDiv = this.addMessage('', 'ai');
+                const messageTextEl = aiMessageDiv.querySelector('.chat-message-text');
+                let fullText = '';
+                let fullThoughts = '';  // 存储思考过程
+                let currentEvent = '';
+                let currentData = '';
+                let thoughtsSectionEl = null;  // 思考过程元素引用
+                let thoughtsContentEl = null;  // 思考内容元素引用
+
+                // 获取 ReadableStream 的 reader
+                this.currentReader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                // SSE 数据缓冲区
+                let buffer = '';
+
+                // 读取流数据
+                while (true) {
+                    const {done, value} = await this.currentReader.read();
+
+                    if (done) {
+                        this.log('流式传输完成', 'success');
+                        break;
+                    }
+
+                    // 解码接收到的数据
+                    const chunk = decoder.decode(value, {stream: true});
+                    buffer += chunk;
+
+                    // 按行分割处理 SSE 数据
+                    const lines = buffer.split('\n');
+                    // 保留最后一个可能不完整的行
+                    buffer = lines.pop() || '';
+
+                    for (const line of lines) {
+                        const trimmedLine = line.trim();
+
+                        // 跳过空行
+                        if (!trimmedLine) continue;
+
+                        // 解析 event 字段
+                        if (trimmedLine.startsWith('event:')) {
+                            currentEvent = trimmedLine.substring(6).trim();
+                            this.log(`收到事件: ${currentEvent}`, 'info');
+                        }
+                        // 解析 data 字段
+                        else if (trimmedLine.startsWith('data:')) {
+                            currentData = trimmedLine.substring(5).trim();
+                            // 会话 ID 设置
+                            let sessionData = null;
+                            try {
+                                sessionData = JSON.parse(currentData);
+                                if (sessionData.sessionId) {
+                                    this.updateSessionId(sessionData.sessionId);
+                                    this.log(`收到 SessionId: ${sessionData.sessionId}`, 'info');
+                                }
+
+                                if (currentEvent === 'MSG') {
+                                    if (sessionData.msgType === 'DIALOG') {
+                                        // 对话消息，追加到全文
+                                        fullText += sessionData.samples;
+                                        messageTextEl.textContent = fullText;
+                                        this.chatMessagesEl.scrollTop = this.chatMessagesEl.scrollHeight;
+                                        this.log(`收到消息片段: ${sessionData.samples.substring(0, Math.min(50, sessionData.samples.length))}...`, 'debug');
+                                    } else if (sessionData.msgType === 'THOUGHTS') {
+                                        // 思考过程 - 流式展示
+                                        fullThoughts += sessionData.thoughts;
+
+                                        // 如果还没有创建思考区域，先创建
+                                        if (!thoughtsSectionEl) {
+                                            thoughtsSectionEl = document.createElement('div');
+                                            thoughtsSectionEl.className = 'thoughts-section';
+                                            thoughtsSectionEl.onclick = function() {
+                                                this.querySelector('.thoughts-content').classList.toggle('expanded');
+                                            };
+
+                                            const thoughtsHeader = document.createElement('div');
+                                            thoughtsHeader.className = 'thoughts-header';
+                                            thoughtsHeader.innerHTML = `
+                                                <span>💭 思考过程</span>
+                                                <span class="thoughts-toggle">▼ 点击展开/收起</span>
+                                            `;
+
+                                            thoughtsContentEl = document.createElement('div');
+                                            thoughtsContentEl.className = 'thoughts-content expanded';  // 默认展开
+
+                                            thoughtsSectionEl.appendChild(thoughtsHeader);
+                                            thoughtsSectionEl.appendChild(thoughtsContentEl);
+
+                                            // 插入到消息文本之前
+                                            aiMessageDiv.insertBefore(thoughtsSectionEl, messageTextEl);
+                                        }
+
+                                        // 更新思考内容
+                                        thoughtsContentEl.textContent = fullThoughts;
+                                        this.chatMessagesEl.scrollTop = this.chatMessagesEl.scrollHeight;
+                                        this.log(`收到思考片段: ${sessionData.thoughts.substring(0, Math.min(50, sessionData.thoughts.length))}...`, 'debug');
+                                    }
+                                } else if (currentEvent === 'ERROR') {
+                                    // 错误消息
+                                    try {
+                                        const errorData = JSON.parse(currentData);
+                                        this.addMessage(`❌ 错误: ${errorData.message || '未知错误'}`, 'ai', true);
+                                        this.log(`收到错误: ${errorData.message}`, 'error');
+                                    } catch (e) {
+                                        this.addMessage(`❌ 错误: ${currentData}`, 'ai', true);
+                                    }
+                                }
+                            } catch (e) {
+                                this.log(`解析数据失败: ${e.message}`, 'warning');
+                            }
+
+                            // 重置事件类型
+                            currentEvent = '';
+                            currentData = '';
+                        }
+                    }
+                }
+
+                // 流式传输完成后，更新 sessionId（如果需要）
+                if (fullText) {
+                    this.log('收到完整的 AI 回复', 'success');
+                }
+
+            } catch (error) {
+                this.hideTypingIndicator();
+
+                if (error.name === 'AbortError') {
+                    this.addMessage('⚠️ 已停止接收', 'ai');
+                    this.log('用户停止了流式接收', 'warning');
+                } else {
+                    this.addMessage(`请求失败: ${error.message}`, 'ai', true);
+                    this.log(`请求失败: ${error.message}`, 'error');
+                }
+            } finally {
+                this.cleanupStreaming();
+                this.isProcessing = false;
+                this.sendBtn.disabled = false;
+                this.stopBtn.style.display = 'none';
+                this.updateStreamingStatus('空闲', '');
+                this.messageInput.focus();
+            }
+        }
+
+        async stopStreaming() {
+            if (this.currentReader) {
+                try {
+                    await this.currentReader.cancel();
+                    this.log('已取消读取流', 'info');
+                } catch (error) {
+                    this.log(`取消读取流时出错: ${error.message}`, 'warning');
+                }
+            }
+
+            if (this.currentController) {
+                try {
+                    this.currentController.abort();
+                    this.log('已中止请求', 'info');
+                } catch (error) {
+                    this.log(`中止请求时出错: ${error.message}`, 'warning');
+                }
+            }
+
+            this.cleanupStreaming();
+        }
+
+        cleanupStreaming() {
+            this.currentReader = null;
+            this.currentController = null;
+        }
+
+        clearChat() {
+            this.chatMessagesEl.innerHTML = '<div class="chat-empty">开始您的智能对话之旅...</div>';
+            this.messageCount = 0;
+            this.messageCountEl.textContent = '0';
+            this.sessionId = null;
+            this.currentSessionId.textContent = '（空）';
+            this.sessionStatus.textContent = '未开始';
+            this.sessionStatus.className = 'status-value inactive';
+            this.updateStreamingStatus('空闲', '');
+            this.log('已清空对话记录，重置会话 ID', 'info');
+        }
+    }
+
+    const chatApp = new AiAgentChatApp();
+
+    // 查看源码功能
+    let sourceModalVisible = false;
+
+    function toggleSourceView() {
+        const modal = document.getElementById('sourceModal');
+        const sourceCodeElement = document.getElementById('sourceCode');
+
+        if (!sourceModalVisible) {
+            fetch(window.location.href)
+                .then(response => response.text())
+                .then(html => {
+                    sourceCodeElement.textContent = html;
+                    modal.classList.add('active');
+                    sourceModalVisible = true;
+                })
+                .catch(() => {
+                    sourceCodeElement.textContent = document.documentElement.outerHTML;
+                    modal.classList.add('active');
+                    sourceModalVisible = true;
+                });
+        } else {
+            modal.classList.remove('active');
+            sourceModalVisible = false;
+        }
+    }
+
+    document.getElementById('sourceModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            toggleSourceView();
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && sourceModalVisible) {
+            toggleSourceView();
+        }
+    });
+
+    // 下载本页面功能
+    function downloadPage() {
+        fetch(window.location.href)
+            .then(response => response.text())
+            .then(html => {
+                const blob = new Blob([html], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = (document.title.replace(/[\\/:*?"<>|]/g, '_') || 'page') + '.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            })
+            .catch(() => {
+                alert('下载失败，请重试');
+            });
+    }
+</script>
+</body>
+</html>

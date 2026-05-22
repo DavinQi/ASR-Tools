@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FunASR 本地识别客户端</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap');
+
+        :root {
+            --bg: #ffffff;
+            --bg2:      #ffffff;
+            --bg3:      #f5f5f5;
+            --border:   #e5e5e5;
+            --border2:  #d4d4d4;
+            --accent:   #1966ff;
+            --accent2:  #0d5ae5;
+            --green:    #059669;
+            --red:      #dc2626;
+            --amber:    #d97706;
+            --text: #1d7ddd;
+            --text2:    #525252;
+            --text3:    #a3a3a3;
+            --mono:     'JetBrains Mono', monospace;
+            --sans:     'Syne', sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ── Apple-style frosted glass background ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                    radial-gradient(ellipse at top left, rgba(120, 119, 198, 0.15) 0%, transparent 50%),
+                    radial-gradient(ellipse at bottom right, rgba(255, 119, 198, 0.12) 0%, transparent 50%),
+                    radial-gradient(ellipse at center, rgba(100, 200, 255, 0.08) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Additional gradient layers for depth */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                    linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
+                    linear-gradient(225deg, rgba(200, 220, 255, 0.3) 0%, transparent 50%);
+            backdrop-filter: blur(60px);
+            -webkit-backdrop-filter: blur(60px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Layout ── */
+        .shell {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            min-height: 100vh;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 20px 40px;
+        }
+
+        /* ── Header with Rita-style borders ── */
+        header {
+            padding: 28px 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            border-bottom: 0.5px solid rgba(0, 0, 0, 0.04);
+            margin-bottom: 24px;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.4));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding-left: 20px;
+            padding-right: 20px;
+            box-shadow:
+                    0 1px 3px rgba(0, 0, 0, 0.02),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            animation: headerSlideDown 0.6s ease-out;
+        }
+
+        @keyframes headerSlideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #0d5ae5, #1966ff);
+            display: grid;
+            place-items: center;
+            font-size: 18px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(25, 102, 255, 0.15);
+        }
+
+        .logo-text h1 {
+            font-family: var(--sans);
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -.3px;
+            background: linear-gradient(135deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #54a0ff);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 3s ease infinite;
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .logo-text p {
+            font-size: 11px;
+            color: var(--text2);
+            letter-spacing: .05em;
+            text-transform: uppercase;
+        }
+
+        .header-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .conn-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text2);
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.6));
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 0.5px solid rgba(0, 0, 0, 0.06);
+            border-radius: 24px;
+            padding: 5px 14px;
+            letter-spacing: .04em;
+            box-shadow:
+                    0 1px 2px rgba(0, 0, 0, 0.02),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .conn-badge:hover {
+            border-color: rgba(25, 102, 255, 0.12);
+            box-shadow:
+                    0 2px 6px rgba(0, 0, 0, 0.04),
+                    0 0 0 2px rgba(25, 102, 255, 0.03),
+                    inset 0 1px 0 rgba(255, 255, 255, 1);
+        }
+
+        .conn-badge .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--text3);
+            transition: background .3s;
+            flex-shrink: 0;
+        }
+
+        .conn-badge.connected .dot   { background: var(--green); box-shadow: 0 0 6px var(--green); }
+        .conn-badge.connecting .dot  { background: var(--amber); animation: pulse-amber 1s infinite; }
+        .conn-badge.error .dot       { background: var(--red); }
+
+        @keyframes pulse-amber {
+            0%,100% { opacity:1; } 50% { opacity:.3; }
+        }
+
+        /* ── Main grid ── */
+        .main {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* ── Panels with Rita-style ultra-thin borders ── */
+        .panel {
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.65));
+            backdrop-filter: blur(24px) saturate(160%);
+            -webkit-backdrop-filter: blur(24px) saturate(160%);
+            border: 0.5px solid rgba(0, 0, 0, 0.05);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow:
+                    0 2px 8px rgba(0, 0, 0, 0.03),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: panelFadeIn 0.6s ease-out backwards;
+        }
+
+        .panel:hover {
+            border-color: rgba(25, 102, 255, 0.1);
+            box-shadow:
+                    0 4px 16px rgba(0, 0, 0, 0.05),
+                    0 0 0 1px rgba(25, 102, 255, 0.04),
+                    inset 0 1px 0 rgba(255, 255, 255, 1);
+            transform: translateY(-1px);
+        }
+
+        @keyframes panelFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .panel-head {
+            padding: 12px 16px;
+            border-bottom: 0.5px solid rgba(0, 0, 0, 0.04);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--text2);
+            font-weight: 600;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.6), transparent);
+            transition: all 0.3s ease;
+        }
+
+        .panel:hover .panel-head {
+            border-bottom-color: rgba(25, 102, 255, 0.08);
+            background: linear-gradient(to bottom, rgba(25, 102, 255, 0.015), transparent);
+        }
+
+        .panel-head .icon {
+            font-size: 13px;
+            opacity: .7;
+        }
+
+        .panel-body { padding: 16px; }
+
+        /* ── Form controls ── */
+        label.field {
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        label.field span {
+            display: block;
+            font-size: 10px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--text2);
+            margin-bottom: 5px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.7));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 0.5px solid rgba(0, 0, 0, 0.08);
+            border-radius: 10px;
+            padding: 8px 10px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.015);
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--accent);
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.9));
+            box-shadow:
+                    0 0 0 2px rgba(25, 102, 255, 0.06),
+                    0 2px 6px rgba(0, 0, 0, 0.04),
+                    inset 0 1px 0 rgba(255, 255, 255, 1);
+            transform: translateY(-1px);
+        }
+
+        select { cursor: pointer; }
+
+        select option { background: var(--bg3); }
+
+        textarea {
+            resize: vertical;
+            min-height: 90px;
+            line-height: 1.5;
+            font-size: 12px;
+        }
+
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        /* ── Toggle ── */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .toggle-row:last-child { border-bottom: none; }
+
+        .toggle-label {
+            font-size: 12px;
+            color: var(--text);
+        }
+
+        .toggle-label small {
+            display: block;
+            font-size: 10px;
+            color: var(--text2);
+            margin-top: 1px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 38px;
+            height: 21px;
+            flex-shrink: 0;
+        }
+
+        .toggle input { opacity: 0; width: 0; height: 0; }
+
+        .toggle .slider {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.7));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 0.5px solid rgba(0, 0, 0, 0.08);
+            border-radius: 21px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow:
+                    inset 0 1px 3px rgba(0, 0, 0, 0.06),
+                    0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        .toggle .slider::before {
+            content: '';
+            position: absolute;
+            width: 13px;
+            height: 13px;
+            left: 3px;
+            top: 3px;
+            background: var(--text3);
+            border-radius: 50%;
+            transition: .25s;
+        }
+
+        .toggle input:checked + .slider {
+            background: rgba(25, 102, 255, 0.1);
+            border-color: var(--accent);
+        }
+
+        .toggle input:checked + .slider::before {
+            transform: translateX(17px);
+            background: var(--accent);
+        }
+
+        /* ── Buttons with enhanced rendering ── */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-family: var(--mono);
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .05em;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #fff;
+            box-shadow:
+                    0 4px 12px rgba(25, 102, 255, 0.25),
+                    0 2px 4px rgba(25, 102, 255, 0.15),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, var(--accent2), #0a4bd1);
+            box-shadow:
+                    0 8px 24px rgba(25, 102, 255, 0.35),
+                    0 4px 8px rgba(25, 102, 255, 0.25),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px) scale(1.02);
+        }
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+            box-shadow:
+                    0 2px 8px rgba(25, 102, 255, 0.2),
+                    inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--red), #b91c1c);
+            color: #fff;
+            box-shadow:
+                    0 4px 12px rgba(220, 38, 38, 0.25),
+                    0 2px 4px rgba(220, 38, 38, 0.15),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-danger:hover:not(:disabled) {
+            background: linear-gradient(135deg, #b91c1c, #991b1b);
+            box-shadow:
+                    0 8px 24px rgba(220, 38, 38, 0.35),
+                    0 4px 8px rgba(220, 38, 38, 0.25),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px) scale(1.02);
+        }
+        .btn-danger:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+            box-shadow:
+                    0 2px 8px rgba(220, 38, 38, 0.2),
+                    inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-ghost {
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.5));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 0.5px solid rgba(0, 0, 0, 0.06);
+            color: var(--text2);
+            box-shadow:
+                    0 1px 3px rgba(0, 0, 0, 0.02),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+        .btn-ghost:hover:not(:disabled) {
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.7));
+            border-color: var(--accent);
+            color: var(--text);
+            box-shadow:
+                    0 2px 8px rgba(0, 0, 0, 0.04),
+                    0 0 0 2px rgba(25, 102, 255, 0.05),
+                    inset 0 1px 0 rgba(255, 255, 255, 1);
+            transform: translateY(-1px);
+        }
+        .btn-ghost:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow:
+                    0 1px 2px rgba(0, 0, 0, 0.03),
+                    inset 0 2px 4px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn-full { width: 100%; }
+
+        /* ── Record button ── */
+        .record-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            padding: 24px 0 8px;
+        }
+
+        .record-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: grid;
+            place-items: center;
+            box-shadow:
+                    0 4px 12px rgba(0, 0, 0, 0.06),
+                    0 2px 4px rgba(0, 0, 0, 0.04),
+                    inset 0 2px 0 rgba(255, 255, 255, 1);
+        }
+
+        .record-btn .mic-icon {
+            font-size: 28px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .record-btn:hover {
+            border-color: var(--accent);
+            transform: scale(1.06);
+            box-shadow:
+                    0 8px 20px rgba(25, 102, 255, 0.12),
+                    0 4px 8px rgba(25, 102, 255, 0.08),
+                    inset 0 2px 0 rgba(255, 255, 255, 1);
+        }
+        .record-btn:hover .mic-icon {
+            transform: scale(1.08);
+        }
+
+        .record-btn.recording {
+            border-color: var(--red);
+            background: rgba(220, 38, 38, 0.05);
+            box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.3);
+            animation: record-pulse 1.4s infinite;
+        }
+
+        @keyframes record-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.3); }
+            70% { box-shadow: 0 0 0 18px rgba(220, 38, 38, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+
+        .record-status {
+            font-size: 11px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--text2);
+        }
+
+        .record-status.active { color: var(--red); }
+
+        /* ── Timer ── */
+        .timer {
+            font-family: var(--mono);
+            font-size: 22px;
+            font-weight: 300;
+            letter-spacing: .1em;
+            color: var(--text);
+            min-width: 70px;
+            text-align: center;
+        }
+
+        /* ── Waveform with Rita-style borders ── */
+        .wave-container {
+            width: 100%;
+            height: 48px;
+            border-radius: 10px;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.6));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 0.5px solid rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+            box-shadow:
+                    inset 0 1px 3px rgba(0, 0, 0, 0.03),
+                    0 1px 0 rgba(255, 255, 255, 0.8);
+            transition: all 0.3s ease;
+        }
+
+        .wave-container:hover {
+            border-color: rgba(25, 102, 255, 0.1);
+            box-shadow:
+                    inset 0 1px 3px rgba(0, 0, 0, 0.04),
+                    0 0 0 2px rgba(25, 102, 255, 0.03);
+        }
+
+        /* ── File upload with Rita-style borders ── */
+        .file-drop {
+            border: 1px dashed rgba(0, 0, 0, 0.08);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.5));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.015);
+        }
+
+        .file-drop:hover, .file-drop.dragover {
+            border-color: var(--accent);
+            background: linear-gradient(to bottom, rgba(25, 102, 255, 0.06), rgba(25, 102, 255, 0.04));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow:
+                    0 0 0 2px rgba(25, 102, 255, 0.05),
+                    inset 0 1px 2px rgba(0, 0, 0, 0.02);
+            transform: scale(1.01);
+        }
+
+        .file-drop input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .file-drop .file-icon { font-size: 22px; margin-bottom: 4px; }
+        .file-drop p { font-size: 11px; color: var(--text2); }
+        .file-drop strong { color: var(--accent2); }
+        .file-name { font-size: 11px; color: var(--green); margin-top: 6px; word-break: break-all; }
+
+        /* ── Right panel ── */
+        .right-col { display: flex; flex-direction: column; gap: 16px; }
+
+        /* ── Result area ── */
+        .result-area {
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .result-body {
+            flex: 1;
+            padding: 16px;
+            min-height: 240px;
+            position: relative;
+        }
+
+        .result-placeholder {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: var(--text3);
+            font-size: 12px;
+            letter-spacing: .05em;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity .3s;
+        }
+
+        .result-placeholder .big { font-size: 36px; }
+
+        #resultText {
+            font-family: var(--mono);
+            font-size: 15px;
+            line-height: 1.8;
+            color: var(--text);
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-height: 200px;
+        }
+
+        .interim {
+            color: var(--text2);
+            border-left: 2px solid var(--border2);
+            padding-left: 8px;
+            font-style: italic;
+        }
+
+        .final-seg {
+            color: var(--text);
+            display: inline;
+        }
+
+        /* ── Result toolbar ── */
+        .result-toolbar {
+            padding: 10px 16px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .result-toolbar .spacer { flex: 1; }
+
+        .char-count {
+            font-size: 11px;
+            color: var(--text3);
+            letter-spacing: .05em;
+        }
+
+        /* ── Log panel ── */
+        .log-body {
+            padding: 10px;
+            height: 160px;
+            overflow-y: auto;
+            font-size: 11px;
+            line-height: 1.7;
+        }
+
+        .log-entry {
+            display: flex;
+            gap: 8px;
+            padding: 1px 0;
+        }
+
+        .log-time { color: var(--text3); flex-shrink: 0; }
+        .log-type { flex-shrink: 0; min-width: 54px; }
+        .log-type.info  { color: var(--accent2); }
+        .log-type.ok    { color: var(--green); }
+        .log-type.warn  { color: var(--amber); }
+        .log-type.error { color: var(--red); }
+        .log-msg { color: var(--text2); }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+        /* ── Hotword hint ── */
+        .hint {
+            font-size: 10px;
+            color: var(--text3);
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+
+        /* ── Divider ── */
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 12px 0;
+        }
+
+        /* ── Progress bar for file ── */
+        .progress-wrap {
+            height: 3px;
+            background: var(--bg3);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 8px;
+            display: none;
+        }
+        .progress-wrap.visible { display: block; }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            width: 0%;
+            border-radius: 3px;
+            transition: width .1s;
+        }
+
+        /* ── Stamp/timestamp display ── */
+        .stamp-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .stamp-seg {
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.7));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 0.5px solid rgba(0, 0, 0, 0.06);
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 11px;
+            color: var(--text2);
+            cursor: default;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            box-shadow:
+                    0 1px 3px rgba(0, 0, 0, 0.03),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        .stamp-seg:hover {
+            background: linear-gradient(to bottom, rgba(25, 102, 255, 0.08), rgba(25, 102, 255, 0.06));
+            border-color: var(--accent);
+            color: var(--text);
+            box-shadow:
+                    0 2px 8px rgba(25, 102, 255, 0.1),
+                    0 0 0 2px rgba(25, 102, 255, 0.04),
+                    inset 0 1px 0 rgba(255, 255, 255, 1);
+            transform: translateY(-1px) scale(1.03);
+        }
+
+        .stamp-seg .ts {
+            font-size: 9px;
+            color: var(--text3);
+            display: block;
+            text-align: center;
+        }
+
+        /* ── Mode badge ── */
+        .mode-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 10px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .mode-badge.offline {
+            background: linear-gradient(to bottom, rgba(25, 102, 255, 0.08), rgba(25, 102, 255, 0.06));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: var(--accent);
+            border: 0.5px solid rgba(25, 102, 255, 0.15);
+            box-shadow: 0 1px 3px rgba(25, 102, 255, 0.06);
+            transition: all 0.3s ease;
+        }
+        .mode-badge.online  {
+            background: linear-gradient(to bottom, rgba(5, 150, 105, 0.08), rgba(5, 150, 105, 0.06));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: var(--green);
+            border: 0.5px solid rgba(5, 150, 105, 0.15);
+            box-shadow: 0 1px 3px rgba(5, 150, 105, 0.06);
+            transition: all 0.3s ease;
+        }
+        .mode-badge.twopass {
+            background: linear-gradient(to bottom, rgba(217, 119, 6, 0.08), rgba(217, 119, 6, 0.06));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: var(--amber);
+            border: 0.5px solid rgba(217, 119, 6, 0.15);
+            box-shadow: 0 1px 3px rgba(217, 119, 6, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        .mode-badge:hover {
+            transform: scale(1.06);
+            box-shadow: 0 2px 8px currentColor;
+        }
+
+        /* ── Audio input section dividers ── */
+        .audio-input-section {
+            padding: 0 16px;
+        }
+
+        .audio-divider {
+            width: 1.5px;
+            background: linear-gradient(
+                    to bottom,
+                    transparent 0%,
+                    rgba(0, 0, 0, 0.08) 10%,
+                    rgba(0, 0, 0, 0.08) 90%,
+                    transparent 100%
+            );
+            align-self: stretch;
+            position: relative;
+        }
+
+        .audio-divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1.5px solid rgba(0, 0, 0, 0.08);
+            box-shadow:
+                    0 2px 4px rgba(0, 0, 0, 0.06),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+
+        /* ── Notification toast with Rita-style borders ── */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.85));
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 0.5px solid rgba(0, 0, 0, 0.05);
+            border-radius: 12px;
+            padding: 10px 20px;
+            font-size: 12px;
+            color: var(--text);
+            box-shadow:
+                    0 4px 16px rgba(0, 0, 0, 0.06),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            z-index: 999;
+            transition: transform .3s ease;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 860px) {
+            .main { grid-template-columns: 1fr; }
+        }
+
+        /* 右侧便签按钮样式 */
+        .top-right-buttons {
+            position: fixed;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 1000;
+        }
+
+        .top-btn {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            padding: 14px 6px;
+            border: none;
+            border-radius: 8px 0 0 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: -2px 2px 10px rgba(0,0,0,0.15);
+            backdrop-filter: blur(10px);
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+            color: white;
+            background: rgba(156, 39, 176, 0.9);
+        }
+
+        .top-btn:hover {
+            transform: translateX(-4px);
+            box-shadow: -4px 4px 16px rgba(0,0,0,0.2);
+        }
+
+        .top-btn.home {
+            background: rgba(76, 175, 80, 0.9);
+        }
+
+        .top-btn.home:hover {
+            background: #4caf50;
+        }
+
+        .top-btn.download {
+            background: rgba(33, 150, 243, 0.9);
+        }
+
+        .top-btn.download:hover {
+            background: #2196F3;
+        }
+
+        /* 源码模态框样式 */
+        .source-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            pointer-events: none;
+        }
+
+        .source-modal.active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .source-content {
+            background: white;
+            border-radius: 12px;
+            max-width: 90%;
+            max-height: 90%;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .source-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .source-header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .source-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            flex: none;
+            transition: all 0.3s ease;
+            user-select: none;
+            position: relative;
+        }
+
+        .source-close::before,
+        .source-close::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 2px;
+            background: white;
+            border-radius: 1px;
+        }
+
+        .source-close::before {
+            transform: rotate(45deg);
+        }
+
+        .source-close::after {
+            transform: rotate(-45deg);
+        }
+
+        .source-close:hover {
+            background: rgba(255, 255, 255, 0.35);
+            transform: rotate(90deg) scale(1.1);
+        }
+
+        .source-body {
+            padding: 20px;
+            overflow: auto;
+            max-height: calc(90vh - 80px);
+            background: #f8f9fa;
+        }
+
+        .source-code {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #333;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+<!-- 右侧便签按钮 -->
+<div class="top-right-buttons">
+    <button class="top-btn home" onclick="window.location.href='index.html'">
+        回到主页
+    </button>
+    <button class="top-btn" onclick="toggleSourceView()">
+        查看源码
+    </button>
+    <button class="top-btn download" onclick="downloadPage()">
+        下载本页
+    </button>
+</div>
+
+<!-- 源码模态框 -->
+<div class="source-modal" id="sourceModal">
+    <div class="source-content">
+        <div class="source-header">
+            <h3>📄 页面源代码</h3>
+            <button class="source-close" onclick="toggleSourceView()"></button>
+        </div>
+        <div class="source-body">
+            <pre class="source-code" id="sourceCode"></pre>
+        </div>
+    </div>
+</div>
+
+<div class="shell">
+
+    <!-- ── Header ── -->
+    <header>
+        <div class="logo-icon">🎙</div>
+        <div class="logo-text">
+            <h1>FunASR 本地客户端</h1>
+            <p>WebSocket Speech Recognition Demo</p>
+        </div>
+        <div class="header-right">
+            <div class="conn-badge" id="connBadge">
+                <span class="dot"></span>
+                <span id="connLabel">未连接</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Main ── -->
+    <div class="main">
+
+        <!-- ── Left sidebar ── -->
+        <aside>
+
+            <!-- Server Config -->
+            <div class="panel" style="margin-bottom:16px">
+                <div class="panel-head"><span class="icon">⚙</span> 服务器配置</div>
+                <div class="panel-body">
+                    <div class="row-2">
+                        <label class="field">
+                            <span>Host</span>
+                            <input type="text" id="wsHost" value="127.0.0.1" placeholder="127.0.0.1">
+                        </label>
+                        <label class="field">
+                            <span>Port</span>
+                            <input type="number" id="wsPort" value="10096" min="1" max="65535">
+                        </label>
+                    </div>
+                    <div class="toggle-row" style="margin-bottom:14px">
+                        <div class="toggle-label">
+                            使用 SSL (wss://)
+                            <small>需要服务器支持 TLS</small>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="useSSL">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <button class="btn btn-primary btn-full" id="connectBtn" onclick="toggleConnect()">连接服务器</button>
+                </div>
+            </div>
+
+            <!-- Model & Mode -->
+            <div class="panel" style="margin-bottom:16px">
+                <div class="panel-head"><span class="icon">🧠</span> 模型 &amp; 模式</div>
+                <div class="panel-body">
+                    <label class="field">
+                        <span>识别模式</span>
+                        <select id="recMode">
+                            <option value="2pass" selected>2pass（实时+离线纠错）</option>
+                            <option value="online">online（纯实时流式）</option>
+                            <option value="offline">offline（一句话离线）</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Chunk Size</span>
+                        <select id="chunkSize">
+                            <option value="5,10,5" selected>5,10,5 → 600ms (推荐)</option>
+                            <option value="8,8,4">8,8,4 → 480ms</option>
+                            <option value="2,4,1">2,4,1 → 240ms (低延迟)</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Chunk Interval (ms)</span>
+                        <input type="number" id="chunkInterval" value="10" min="1" max="100">
+                    </label>
+
+                    <hr class="divider">
+
+                    <div class="toggle-row">
+                        <div class="toggle-label">
+                            使用 ITN
+                            <small>数字/符号逆文本归一化</small>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="useITN" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <div class="toggle-label">
+                            显示时间戳
+                            <small>词级时间段标注</small>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="showTimestamp">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hotwords -->
+            <div class="panel">
+                <div class="panel-head"><span class="icon">🔥</span> 热词配置</div>
+                <div class="panel-body">
+                    <label class="field">
+                        <span>热词列表</span>
+                        <textarea id="hotwordInput" placeholder="每行一个，格式：词语 权重&#10;例如：&#10;魔搭 20&#10;阿里巴巴 30&#10;FunASR 40"></textarea>
+                    </label>
+                    <p class="hint">格式：<strong style="color:var(--accent2)">词语 权重(1-100)</strong>，每行一个。建议热词长度 ≤10，个数 ≤1000。</p>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- ── Right content ── -->
+        <div class="right-col">
+
+            <!-- Recording & Upload -->
+            <div class="panel">
+                <div class="panel-head"><span class="icon">🎙</span> 音频输入</div>
+                <div class="panel-body">
+                    <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:0;align-items:start">
+
+                        <!-- Mic -->
+                        <div class="audio-input-section">
+                            <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);margin-bottom:12px">麦克风录音</div>
+                            <div class="record-wrap">
+                                <button class="record-btn" id="recordBtn" onclick="toggleRecord()" title="点击开始录音">
+                                    <span class="mic-icon">🎙</span>
+                                </button>
+                                <div class="timer" id="timer">00:00</div>
+                                <div class="record-status" id="recordStatus">点击开始录音</div>
+                            </div>
+                            <div class="wave-container" style="margin-top:12px">
+                                <canvas id="waveCanvas" width="100%" height="48"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Divider 1 -->
+                        <div class="audio-divider"></div>
+
+                        <!-- System Audio -->
+                        <div class="audio-input-section">
+                            <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);margin-bottom:12px">系统音频录制</div>
+                            <div class="record-wrap">
+                                <button class="record-btn" id="systemRecordBtn" onclick="toggleSystemRecord()" title="点击开始录制系统音频">
+                                    <span class="mic-icon">🔊</span>
+                                </button>
+                                <div class="timer" id="systemTimer">00:00</div>
+                                <div class="record-status" id="systemRecordStatus">点击开始录制</div>
+                            </div>
+                            <div class="wave-container" style="margin-top:12px">
+                                <canvas id="systemWaveCanvas" width="100%" height="48"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Divider 2 -->
+                        <div class="audio-divider"></div>
+
+                        <!-- File -->
+                        <div class="audio-input-section">
+                            <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);margin-bottom:12px">音频文件上传</div>
+                            <div class="file-drop" id="fileDrop">
+                                <input type="file" id="fileInput" accept="audio/*,video/*" onchange="onFileSelect(this)">
+                                <div class="file-icon">📁</div>
+                                <p>拖拽或 <strong>点击选择</strong> 音频文件</p>
+                                <p style="margin-top:4px;font-size:10px">支持 PCM / WAV / MP3 / MP4 等格式</p>
+                            </div>
+                            <div class="file-name" id="fileName"></div>
+                            <div class="progress-wrap" id="progressWrap">
+                                <div class="progress-bar" id="progressBar"></div>
+                            </div>
+                            <button class="btn btn-primary btn-full" id="sendFileBtn" style="margin-top:10px" disabled onclick="sendFile()">
+                                ▶ 发送识别
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="panel result-area">
+                <div class="panel-head" style="justify-content:space-between">
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <span class="icon">📝</span> 识别结果
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px">
+                        <span class="mode-badge offline" id="modeBadge">offline</span>
+                    </div>
+                </div>
+                <div class="result-body" id="resultBody">
+                    <div class="result-placeholder" id="resultPlaceholder">
+                        <span class="big">🎤</span>
+                        <span>连接服务器后开始录音，识别结果将显示在这里</span>
+                    </div>
+                    <div id="resultText"></div>
+                </div>
+                <div class="stamp-container" id="stampContainer" style="display:none"></div>
+                <div class="result-toolbar">
+                    <span class="char-count" id="charCount">0 字符</span>
+                    <div class="spacer"></div>
+                    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="copyResult()">复制</button>
+                    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="downloadResult()">导出 TXT</button>
+                    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px;color:var(--red)" onclick="clearResult()">清除</button>
+                </div>
+            </div>
+
+            <!-- Log -->
+            <div class="panel">
+                <div class="panel-head" style="justify-content:space-between">
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <span class="icon">📋</span> 通信日志
+                    </div>
+                    <button class="btn btn-ghost" style="font-size:10px;padding:3px 8px" onclick="clearLog()">清除</button>
+                </div>
+                <div class="log-body" id="logBody"></div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    /* ═══════════════════════════════════════════════════
+       STATE
+    ═══════════════════════════════════════════════════ */
+    let ws = null;
+    let mediaStream = null;
+    let audioCtx = null;
+    let processor = null;
+    let sourceNode = null;
+    let analyserNode = null;
+    let isRecording = false;
+    let timerInterval = null;
+    let elapsedSec = 0;
+    let animFrameId = null;
+    let waveCanvas = null;
+    let waveCtx = null;
+    let finalText = '';
+    let interimText = '';
+    let selectedFile = null;
+    let chunkIntervalHandle = null;
+    let audioBuffer = [];       // raw PCM Int16 chunks for file sending
+    let SAMPLE_RATE = 16000;
+
+    // System audio recording state
+    let systemMediaStream = null;
+    let systemAudioCtx = null;
+    let systemProcessor = null;
+    let systemSourceNode = null;
+    let systemAnalyserNode = null;
+    let isSystemRecording = false;
+    let systemTimerInterval = null;
+    let systemElapsedSec = 0;
+    let systemAnimFrameId = null;
+    let systemWaveCanvas = null;
+    let systemWaveCtx = null;
+
+    /* ═══════════════════════════════════════════════════
+       INIT
+    ═══════════════════════════════════════════════════ */
+    window.addEventListener('load', () => {
+        waveCanvas = document.getElementById('waveCanvas');
+        waveCtx = waveCanvas.getContext('2d');
+        resizeCanvas();
+        drawIdleWave();
+
+        // System wave canvas
+        systemWaveCanvas = document.getElementById('systemWaveCanvas');
+        systemWaveCtx = systemWaveCanvas.getContext('2d');
+        resizeSystemCanvas();
+        drawSystemIdleWave();
+
+        // Mode badge sync
+        document.getElementById('recMode').addEventListener('change', syncModeBadge);
+        syncModeBadge();
+
+        // File drop
+        const drop = document.getElementById('fileDrop');
+        drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+        drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+        drop.addEventListener('drop', e => {
+            e.preventDefault();
+            drop.classList.remove('dragover');
+            const f = e.dataTransfer.files[0];
+            if (f) setFile(f);
+        });
+    });
+
+    window.addEventListener('resize', () => {
+        resizeCanvas();
+        resizeSystemCanvas();
+    });
+
+    function resizeCanvas() {
+        if (!waveCanvas) return;
+        waveCanvas.width = waveCanvas.parentElement.clientWidth;
+        waveCanvas.height = 48;
+    }
+
+    function resizeSystemCanvas() {
+        if (!systemWaveCanvas) return;
+        systemWaveCanvas.width = systemWaveCanvas.parentElement.clientWidth;
+        systemWaveCanvas.height = 48;
+    }
+
+    function syncModeBadge() {
+        const mode = document.getElementById('recMode').value;
+        const badge = document.getElementById('modeBadge');
+        badge.className = 'mode-badge ' + (mode === '2pass' ? 'twopass' : mode);
+        badge.textContent = mode;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       WEBSOCKET
+    ═══════════════════════════════════════════════════ */
+    function getWsUrl() {
+        const host = document.getElementById('wsHost').value.trim() || '127.0.0.1';
+        const port = document.getElementById('wsPort').value.trim() || '10095';
+        const ssl  = document.getElementById('useSSL').checked;
+        return `${ssl ? 'wss' : 'ws'}://${host}:${port}`;
+    }
+
+    function toggleConnect() {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            disconnectWs();
+        } else {
+            connectWs();
+        }
+    }
+
+    function connectWs() {
+        const url = getWsUrl();
+        setConnState('connecting', '连接中…');
+        log('info', `连接 ${url}`);
+
+        try {
+            ws = new WebSocket(url);
+            ws.binaryType = 'arraybuffer';
+        } catch(e) {
+            setConnState('error', '连接失败');
+            log('error', `WebSocket 创建失败: ${e.message}`);
+            return;
+        }
+
+        ws.onopen = () => {
+            setConnState('connected', '已连接');
+            log('ok', `已连接到 ${url}`);
+            document.getElementById('connectBtn').textContent = '断开连接';
+            document.getElementById('connectBtn').className = 'btn btn-danger btn-full';
+            toast('✅ 已连接到 FunASR 服务器');
+        };
+
+        ws.onmessage = (ev) => {
+            try {
+                const data = JSON.parse(ev.data);
+                handleServerMessage(data);
+            } catch(e) {
+                log('warn', `非 JSON 响应: ${ev.data}`);
+            }
+        };
+
+        ws.onerror = (e) => {
+            setConnState('error', '连接错误');
+            log('error', '连接错误，请检查服务器是否运行');
+        };
+
+        ws.onclose = (ev) => {
+            setConnState('', '未连接');
+            log('warn', `连接关闭 (code ${ev.code})`);
+            document.getElementById('connectBtn').textContent = '连接服务器';
+            document.getElementById('connectBtn').className = 'btn btn-primary btn-full';
+            ws = null;
+            if (isRecording) stopRecording();
+        };
+    }
+
+    function disconnectWs() {
+        if (ws) { ws.close(); ws = null; }
+        if (isRecording) stopRecording();
+    }
+
+    function setConnState(state, label) {
+        const badge = document.getElementById('connBadge');
+        badge.className = 'conn-badge ' + state;
+        document.getElementById('connLabel').textContent = label;
+    }
+
+    function sendJson(obj) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+        ws.send(JSON.stringify(obj));
+        return true;
+    }
+
+    function sendBinary(data) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(data);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       HOTWORD PARSER
+    ═══════════════════════════════════════════════════ */
+    function parseHotwords() {
+        const raw = document.getElementById('hotwordInput').value.trim();
+        if (!raw) return {};
+        const result = {};
+        raw.split('\n').forEach(line => {
+            line = line.trim();
+            if (!line) return;
+            const parts = line.split(/\s+/);
+            const word = parts[0];
+            const weight = parts[1] ? parseInt(parts[1]) : 20;
+            if (word) result[word] = isNaN(weight) ? 20 : weight;
+        });
+        return result;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       SERVER MESSAGE HANDLER
+    ═══════════════════════════════════════════════════ */
+    function handleServerMessage(data) {
+        const mode     = data.mode || '';
+        const text     = data.text || '';
+        const isFinal  = data.is_final === true || data.is_final === 1;
+        const stamps   = data.stamp_sents || null;
+        const ts       = data.timestamp || null;
+
+        log('ok', `[${mode}] ${isFinal ? '[FINAL]' : '[interim]'} ${text.slice(0,60)}${text.length>60?'…':''}`);
+
+        if (isFinal) {
+            finalText += text;
+            interimText = '';
+        } else {
+            interimText = text;
+        }
+
+        renderResult();
+
+        if (stamps && document.getElementById('showTimestamp').checked) {
+            renderStamps(stamps);
+        }
+    }
+
+    function renderResult() {
+        const container = document.getElementById('resultText');
+        const placeholder = document.getElementById('resultPlaceholder');
+        const combined = finalText + (interimText ? `\n${interimText}` : '');
+
+        if (!combined.trim()) {
+            placeholder.style.opacity = '1';
+            container.innerHTML = '';
+            document.getElementById('charCount').textContent = '0 字符';
+            return;
+        }
+
+        placeholder.style.opacity = '0';
+        container.innerHTML = '';
+
+        if (finalText) {
+            const fd = document.createElement('span');
+            fd.className = 'final-seg';
+            fd.textContent = finalText;
+            container.appendChild(fd);
+        }
+
+        if (interimText) {
+            if (finalText) container.appendChild(document.createTextNode('\n'));
+            const id = document.createElement('span');
+            id.className = 'interim';
+            id.textContent = interimText;
+            container.appendChild(id);
+        }
+
+        document.getElementById('charCount').textContent = `${combined.replace(/\n/g,'').length} 字符`;
+    }
+
+    function renderStamps(stamps) {
+        const container = document.getElementById('stampContainer');
+        container.style.display = 'flex';
+        container.innerHTML = '';
+        stamps.forEach(seg => {
+            const el = document.createElement('div');
+            el.className = 'stamp-seg';
+            const start = Math.round(seg.start / 1000 * 10) / 10;
+            const end   = Math.round(seg.end   / 1000 * 10) / 10;
+            el.innerHTML = `${seg.text_seg || ''}<span class="ts">${start}s–${end}s</span>`;
+            container.appendChild(el);
+        });
+    }
+
+    /* ═══════════════════════════════════════════════════
+       MICROPHONE RECORDING
+    ═══════════════════════════════════════════════════ */
+    async function toggleRecord() {
+        if (isRecording) {
+            stopRecording();
+        } else {
+            await startRecording();
+        }
+    }
+
+    async function startRecording() {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+            toast('⚠️ 请先连接服务器');
+            return;
+        }
+
+        try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        } catch(e) {
+            toast('❌ 无法访问麦克风：' + e.message);
+            log('error', '麦克风权限被拒绝');
+            return;
+        }
+
+        const mode      = document.getElementById('recMode').value;
+        const useITN    = document.getElementById('useITN').checked;
+        const hotwords  = parseHotwords();
+        const wavName   = `mic_${Date.now()}`;
+
+        // Send init message - FunASR protocol format
+        const chunkSizeStr = document.getElementById('chunkSize').value;
+        const chunkSizeParts = chunkSizeStr.split(',').map(Number);
+
+        const initMsg = {
+            mode: mode,
+            wav_name: wavName,
+            is_speaking: true,  // 必须设置为 true 表示开始说话
+            wav_format: 'pcm',
+            chunk_size: chunkSizeParts,  // 数组格式 [5,10,5]
+            chunk_interval: parseInt(document.getElementById('chunkInterval').value) || 10,
+            audio_fs: SAMPLE_RATE,
+            itn: useITN,
+            words_max_print: 10000  // 最大输出字数
+        };
+
+        // Add hotwords if present - must be JSON string format
+        if (Object.keys(hotwords).length > 0) {
+            initMsg.hotwords = JSON.stringify(hotwords);  // 必须是 JSON 字符串格式
+        }
+
+        sendJson(initMsg);
+        log('info', `发送初始化: mode=${mode}, chunk_size=${JSON.stringify(chunkSizeParts)}, itn=${useITN}, hotwords=${JSON.stringify(hotwords)}`);
+        log('ok', '初始化消息已发送，等待音频数据...');
+
+        // Setup AudioContext
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SAMPLE_RATE });
+        sourceNode = audioCtx.createMediaStreamSource(mediaStream);
+
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 256;
+        sourceNode.connect(analyserNode);
+
+        // ScriptProcessor for PCM capture
+        const bufSize = 4096;
+        processor = audioCtx.createScriptProcessor(bufSize, 1, 1);
+        sourceNode.connect(processor);
+        processor.connect(audioCtx.destination);
+
+        const chunkMs = parseInt(document.getElementById('chunkInterval').value) || 10;
+
+        let audioDataCount = 0;  // 计数器，用于调试
+
+        processor.onaudioprocess = (ev) => {
+            const float32 = ev.inputBuffer.getChannelData(0);
+            const int16   = float32ToInt16(float32);
+            sendBinary(int16.buffer);
+
+            // 每100帧打印一次日志，避免刷屏
+            audioDataCount++;
+            if (audioDataCount % 100 === 0) {
+                log('info', `已发送 ${audioDataCount} 帧音频数据 (${(audioDataCount * 4096 * 2 / 1024).toFixed(1)} KB)`);
+            }
+        };
+
+        isRecording = true;
+        elapsedSec = 0;
+        startTimer();
+        startWaveAnimation();
+
+        const btn = document.getElementById('recordBtn');
+        btn.classList.add('recording');
+        btn.querySelector('.mic-icon').textContent = '⏹';
+        document.getElementById('recordStatus').textContent = '录音中…';
+        document.getElementById('recordStatus').className = 'record-status active';
+        log('ok', '开始录音');
+    }
+
+    function stopRecording() {
+        if (processor) { processor.disconnect(); processor.onaudioprocess = null; processor = null; }
+        if (sourceNode) { sourceNode.disconnect(); sourceNode = null; }
+        if (analyserNode) { analyserNode.disconnect(); analyserNode = null; }
+        if (audioCtx) { audioCtx.close(); audioCtx = null; }
+        if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+
+        // Tell server we're done
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            sendJson({ is_speaking: false });
+            log('info', '发送 is_speaking=false（录音结束）');
+        }
+
+        isRecording = false;
+        stopTimer();
+        stopWaveAnimation();
+        drawIdleWave();
+
+        const btn = document.getElementById('recordBtn');
+        btn.classList.remove('recording');
+        btn.querySelector('.mic-icon').textContent = '🎙';
+        document.getElementById('recordStatus').textContent = '点击开始录音';
+        document.getElementById('recordStatus').className = 'record-status';
+        log('info', '录音已停止');
+    }
+
+    /* ═══════════════════════════════════════════════════
+       SYSTEM AUDIO RECORDING
+    ═══════════════════════════════════════════════════ */
+    async function toggleSystemRecord() {
+        if (isSystemRecording) {
+            stopSystemRecording();
+        } else {
+            await startSystemRecording();
+        }
+    }
+
+    async function startSystemRecording() {
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+            toast('⚠️ 请先连接服务器');
+            return;
+        }
+
+        try {
+            // Use getDisplayMedia to capture system audio
+            // Note: Most browsers require video: true for getDisplayMedia, even if we only want audio
+            systemMediaStream = await navigator.mediaDevices.getDisplayMedia({
+                video: {
+                    width: { ideal: 1 },
+                    height: { ideal: 1 },
+                    frameRate: { ideal: 1 }
+                },
+                audio: {
+                    echoCancellation: false,
+                    noiseSuppression: false,
+                    autoGainControl: false,
+                    sampleRate: SAMPLE_RATE,
+                    channelCount: 1
+                }
+            });
+
+            // Check if audio track exists
+            const audioTracks = systemMediaStream.getAudioTracks();
+            if (audioTracks.length === 0) {
+                // Stop all tracks if no audio
+                systemMediaStream.getTracks().forEach(t => t.stop());
+                toast('❌ 未检测到系统音频，请确保：\n1. 选择了"分享系统音频"选项\n2. 浏览器支持系统音频捕获');
+                log('error', '系统音频捕获失败：无音频轨道');
+                return;
+            }
+
+            // Stop video track immediately since we only need audio
+            const videoTracks = systemMediaStream.getVideoTracks();
+            videoTracks.forEach(track => {
+                track.stop();
+                systemMediaStream.removeTrack(track);
+            });
+
+            log('ok', `系统音频捕获成功 - 轨道数: ${audioTracks.length}, 采样率: ${audioTracks[0].getSettings().sampleRate || SAMPLE_RATE}`);
+        } catch(e) {
+            toast('❌ 无法捕获系统音频：' + e.message);
+            log('error', '系统音频权限被拒绝或取消: ' + e.message);
+            return;
+        }
+
+        const mode      = document.getElementById('recMode').value;
+        const useITN    = document.getElementById('useITN').checked;
+        const hotwords  = parseHotwords();
+        const wavName   = `system_${Date.now()}`;
+
+        // Send init message - FunASR protocol format
+        const chunkSizeStr = document.getElementById('chunkSize').value;
+        const chunkSizeParts = chunkSizeStr.split(',').map(Number);
+
+        const initMsg = {
+            mode: mode,
+            wav_name: wavName,
+            is_speaking: true,  // 必须设置为 true 表示开始说话
+            wav_format: 'pcm',
+            chunk_size: chunkSizeParts,  // 数组格式 [5,10,5]
+            chunk_interval: parseInt(document.getElementById('chunkInterval').value) || 10,
+            audio_fs: SAMPLE_RATE,
+            itn: useITN,
+            words_max_print: 10000
+        };
+
+        // Add hotwords if present - must be JSON string format
+        if (Object.keys(hotwords).length > 0) {
+            initMsg.hotwords = JSON.stringify(hotwords);  // 必须是 JSON 字符串格式
+        }
+
+        sendJson(initMsg);
+        log('info', `发送系统音频初始化: mode=${mode}, chunk_size=${JSON.stringify(chunkSizeParts)}, itn=${useITN}, hotwords=${JSON.stringify(hotwords)}`);
+        log('ok', '初始化消息已发送，等待音频数据...');
+
+        // Setup AudioContext with better error handling
+        try {
+            systemAudioCtx = new (window.AudioContext || window.webkitAudioContext)({
+                sampleRate: SAMPLE_RATE,
+                latencyHint: 'interactive'
+            });
+
+            // Resume context if suspended (browser autoplay policy)
+            if (systemAudioCtx.state === 'suspended') {
+                await systemAudioCtx.resume();
+            }
+
+            systemSourceNode = systemAudioCtx.createMediaStreamSource(systemMediaStream);
+
+            systemAnalyserNode = systemAudioCtx.createAnalyser();
+            systemAnalyserNode.fftSize = 256;
+            systemAnalyserNode.smoothingTimeConstant = 0.8;
+            systemSourceNode.connect(systemAnalyserNode);
+
+            // ScriptProcessor for PCM capture
+            const bufSize = 4096;
+            systemProcessor = systemAudioCtx.createScriptProcessor(bufSize, 1, 1);
+            systemSourceNode.connect(systemProcessor);
+            systemProcessor.connect(systemAudioCtx.destination);
+
+            let systemAudioDataCount = 0;  // 计数器，用于调试
+
+            systemProcessor.onaudioprocess = (ev) => {
+                const float32 = ev.inputBuffer.getChannelData(0);
+
+                // Check if we have actual audio data (not silence)
+                let hasAudio = false;
+                for (let i = 0; i < float32.length; i++) {
+                    if (Math.abs(float32[i]) > 0.001) {
+                        hasAudio = true;
+                        break;
+                    }
+                }
+
+                if (hasAudio) {
+                    const int16 = float32ToInt16(float32);
+                    sendBinary(int16.buffer);
+
+                    // 每100帧打印一次日志
+                    systemAudioDataCount++;
+                    if (systemAudioDataCount % 100 === 0) {
+                        log('info', `系统音频已发送 ${systemAudioDataCount} 帧 (${(systemAudioDataCount * 4096 * 2 / 1024).toFixed(1)} KB)`);
+                    }
+                }
+            };
+
+            log('ok', '音频处理链初始化成功');
+        } catch(e) {
+            log('error', '音频上下文初始化失败: ' + e.message);
+            stopSystemRecording();
+            toast('❌ 音频系统初始化失败');
+            return;
+        }
+
+        isSystemRecording = true;
+        systemElapsedSec = 0;
+        startSystemTimer();
+        startSystemWaveAnimation();
+
+        const btn = document.getElementById('systemRecordBtn');
+        btn.classList.add('recording');
+        btn.querySelector('.mic-icon').textContent = '⏹';
+        document.getElementById('systemRecordStatus').textContent = '录制系统音频中…';
+        document.getElementById('systemRecordStatus').className = 'record-status active';
+        log('ok', '开始录制系统音频');
+        toast('✅ 开始录制系统音频，请播放您要识别的内容');
+
+        // Handle stream end (user stops sharing via browser UI)
+        const audioTrack = systemMediaStream.getAudioTracks()[0];
+        if (audioTrack) {
+            audioTrack.onended = () => {
+                if (isSystemRecording) {
+                    log('warn', '用户停止了系统音频共享');
+                    toast('⚠️ 系统音频共享已停止');
+                    stopSystemRecording();
+                }
+            };
+
+            // Monitor track state
+            setInterval(() => {
+                if (isSystemRecording && audioTrack.readyState === 'ended') {
+                    log('warn', '音频轨道已结束');
+                    stopSystemRecording();
+                }
+            }, 1000);
+        }
+    }
+
+    function stopSystemRecording() {
+        if (systemProcessor) {
+            systemProcessor.disconnect();
+            systemProcessor.onaudioprocess = null;
+            systemProcessor = null;
+        }
+        if (systemSourceNode) { systemSourceNode.disconnect(); systemSourceNode = null; }
+        if (systemAnalyserNode) { systemAnalyserNode.disconnect(); systemAnalyserNode = null; }
+        if (systemAudioCtx) { systemAudioCtx.close(); systemAudioCtx = null; }
+        if (systemMediaStream) {
+            systemMediaStream.getTracks().forEach(t => t.stop());
+            systemMediaStream = null;
+        }
+
+        // Tell server we're done
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            sendJson({ is_speaking: false });
+            log('info', '发送 is_speaking=false（系统音频录制结束）');
+        }
+
+        isSystemRecording = false;
+        stopSystemTimer();
+        stopSystemWaveAnimation();
+        drawSystemIdleWave();
+
+        const btn = document.getElementById('systemRecordBtn');
+        btn.classList.remove('recording');
+        btn.querySelector('.mic-icon').textContent = '🔊';
+        document.getElementById('systemRecordStatus').textContent = '点击开始录制';
+        document.getElementById('systemRecordStatus').className = 'record-status';
+        log('info', '系统音频录制已停止');
+    }
+
+    /* ═══════════════════════════════════════════════════
+       FILE SENDING
+    ═══════════════════════════════════════════════════ */
+    function onFileSelect(input) {
+        if (input.files[0]) setFile(input.files[0]);
+    }
+
+    function setFile(file) {
+        selectedFile = file;
+        document.getElementById('fileName').textContent = `📄 ${file.name} (${formatBytes(file.size)})`;
+        document.getElementById('sendFileBtn').disabled = false;
+        log('info', `已选择文件: ${file.name} (${formatBytes(file.size)})`);
+    }
+
+    async function sendFile() {
+        if (!selectedFile) return;
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+            toast('⚠️ 请先连接服务器');
+            return;
+        }
+
+        const mode     = document.getElementById('recMode').value;
+        const useITN   = document.getElementById('useITN').checked;
+        const hotwords = parseHotwords();
+        const ext      = selectedFile.name.split('.').pop().toLowerCase();
+        const wavFmt   = ext || 'pcm';
+
+        const initMsg = {
+            mode: mode,
+            wav_name: selectedFile.name,
+            wav_format: wavFmt,
+            is_speaking: true,  // 必须设置为 true
+            audio_fs: SAMPLE_RATE,
+            itn: useITN,
+            words_max_print: 10000
+        };
+
+        // Add chunk_size for streaming modes
+        if (mode === 'online' || mode === '2pass') {
+            const chunkSizeStr = document.getElementById('chunkSize').value;
+            initMsg.chunk_size = chunkSizeStr.split(',').map(Number);
+            initMsg.chunk_interval = parseInt(document.getElementById('chunkInterval').value) || 10;
+        }
+
+        // Add hotwords if present - must be JSON string format
+        if (Object.keys(hotwords).length > 0) {
+            initMsg.hotwords = JSON.stringify(hotwords);
+        }
+
+        sendJson(initMsg);
+        log('info', `发送文件初始化: ${selectedFile.name}, format=${wavFmt}, mode=${mode}`);
+        log('ok', '初始化消息已发送，开始传输文件数据...');
+
+        // Read & send in chunks
+        const CHUNK = 8192;
+        const buf = await selectedFile.arrayBuffer();
+        const total = buf.byteLength;
+        let offset = 0;
+
+        document.getElementById('progressWrap').classList.add('visible');
+        document.getElementById('sendFileBtn').disabled = true;
+
+        const interval = setInterval(() => {
+            if (offset >= total) {
+                clearInterval(interval);
+                sendJson({ is_speaking: false });
+                log('info', '文件发送完成，等待结果…');
+                document.getElementById('progressWrap').classList.remove('visible');
+                document.getElementById('progressBar').style.width = '0%';
+                document.getElementById('sendFileBtn').disabled = false;
+                return;
+            }
+            const slice = buf.slice(offset, offset + CHUNK);
+            sendBinary(slice);
+            offset += CHUNK;
+            document.getElementById('progressBar').style.width = `${Math.min(100, offset/total*100).toFixed(1)}%`;
+        }, 30);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       WAVEFORM
+    ═══════════════════════════════════════════════════ */
+    function drawIdleWave() {
+        if (!waveCtx || !waveCanvas) return;
+        const w = waveCanvas.width, h = waveCanvas.height;
+        waveCtx.clearRect(0, 0, w, h);
+        waveCtx.strokeStyle = '#1e2535';
+        waveCtx.lineWidth = 1.5;
+        waveCtx.beginPath();
+        waveCtx.moveTo(0, h/2);
+        waveCtx.lineTo(w, h/2);
+        waveCtx.stroke();
+    }
+
+    function drawSystemIdleWave() {
+        if (!systemWaveCtx || !systemWaveCanvas) return;
+        const w = systemWaveCanvas.width, h = systemWaveCanvas.height;
+        systemWaveCtx.clearRect(0, 0, w, h);
+        systemWaveCtx.strokeStyle = '#1e2535';
+        systemWaveCtx.lineWidth = 1.5;
+        systemWaveCtx.beginPath();
+        systemWaveCtx.moveTo(0, h/2);
+        systemWaveCtx.lineTo(w, h/2);
+        systemWaveCtx.stroke();
+    }
+
+    function startWaveAnimation() {
+        function draw() {
+            animFrameId = requestAnimationFrame(draw);
+            if (!analyserNode || !waveCanvas) return;
+            const w = waveCanvas.width, h = waveCanvas.height;
+            const buf = new Uint8Array(analyserNode.frequencyBinCount);
+            analyserNode.getByteTimeDomainData(buf);
+            waveCtx.clearRect(0, 0, w, h);
+            waveCtx.lineWidth = 1.5;
+            waveCtx.strokeStyle = '#ef4444';
+            waveCtx.beginPath();
+            const sliceW = w / buf.length;
+            let x = 0;
+            for (let i = 0; i < buf.length; i++) {
+                const v = buf[i] / 128.0;
+                const y = v * h / 2;
+                i === 0 ? waveCtx.moveTo(x, y) : waveCtx.lineTo(x, y);
+                x += sliceW;
+            }
+            waveCtx.lineTo(w, h/2);
+            waveCtx.stroke();
+        }
+        draw();
+    }
+
+    function startSystemWaveAnimation() {
+        function draw() {
+            systemAnimFrameId = requestAnimationFrame(draw);
+            if (!systemAnalyserNode || !systemWaveCanvas) return;
+            const w = systemWaveCanvas.width, h = systemWaveCanvas.height;
+            const buf = new Uint8Array(systemAnalyserNode.frequencyBinCount);
+            systemAnalyserNode.getByteTimeDomainData(buf);
+            systemWaveCtx.clearRect(0, 0, w, h);
+            systemWaveCtx.lineWidth = 1.5;
+            systemWaveCtx.strokeStyle = '#22c55e';
+            systemWaveCtx.beginPath();
+            const sliceW = w / buf.length;
+            let x = 0;
+            for (let i = 0; i < buf.length; i++) {
+                const v = buf[i] / 128.0;
+                const y = v * h / 2;
+                i === 0 ? systemWaveCtx.moveTo(x, y) : systemWaveCtx.lineTo(x, y);
+                x += sliceW;
+            }
+            systemWaveCtx.lineTo(w, h/2);
+            systemWaveCtx.stroke();
+        }
+        draw();
+    }
+
+    function stopWaveAnimation() {
+        if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+    }
+
+    function stopSystemWaveAnimation() {
+        if (systemAnimFrameId) { cancelAnimationFrame(systemAnimFrameId); systemAnimFrameId = null; }
+    }
+
+    /* ═══════════════════════════════════════════════════
+       TIMER
+    ═══════════════════════════════════════════════════ */
+    function startTimer() {
+        elapsedSec = 0;
+        updateTimerDisplay();
+        timerInterval = setInterval(() => {
+            elapsedSec++;
+            updateTimerDisplay();
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        document.getElementById('timer').textContent = '00:00';
+    }
+
+    function updateTimerDisplay() {
+        const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+        const s = String(elapsedSec % 60).padStart(2, '0');
+        document.getElementById('timer').textContent = `${m}:${s}`;
+    }
+
+    function startSystemTimer() {
+        systemElapsedSec = 0;
+        updateSystemTimerDisplay();
+        systemTimerInterval = setInterval(() => {
+            systemElapsedSec++;
+            updateSystemTimerDisplay();
+        }, 1000);
+    }
+
+    function stopSystemTimer() {
+        clearInterval(systemTimerInterval);
+        systemTimerInterval = null;
+        document.getElementById('systemTimer').textContent = '00:00';
+    }
+
+    function updateSystemTimerDisplay() {
+        const m = String(Math.floor(systemElapsedSec / 60)).padStart(2, '0');
+        const s = String(systemElapsedSec % 60).padStart(2, '0');
+        document.getElementById('systemTimer').textContent = `${m}:${s}`;
+    }
+
+    /* ═══════════════════════════════════════════════════
+       RESULT ACTIONS
+    ═══════════════════════════════════════════════════ */
+    function clearResult() {
+        finalText = '';
+        interimText = '';
+        renderResult();
+        document.getElementById('stampContainer').style.display = 'none';
+        document.getElementById('resultPlaceholder').style.opacity = '1';
+    }
+
+    function copyResult() {
+        const text = (finalText + interimText).trim();
+        if (!text) { toast('没有可复制的内容'); return; }
+        navigator.clipboard.writeText(text).then(() => toast('✅ 已复制到剪贴板'));
+    }
+
+    function downloadResult() {
+        const text = (finalText + interimText).trim();
+        if (!text) { toast('没有可导出的内容'); return; }
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url  = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `funasr_result_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('📄 已导出');
+    }
+
+    /* ═══════════════════════════════════════════════════
+       LOG
+    ═══════════════════════════════════════════════════ */
+    function log(type, msg) {
+        const body = document.getElementById('logBody');
+        const now  = new Date().toTimeString().slice(0,8);
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `<span class="log-time">${now}</span><span class="log-type ${type}">[${type.toUpperCase()}]</span><span class="log-msg">${escapeHtml(msg)}</span>`;
+        body.appendChild(entry);
+        body.scrollTop = body.scrollHeight;
+        // Keep max 200 entries
+        while (body.children.length > 200) body.removeChild(body.firstChild);
+    }
+
+    function clearLog() {
+        document.getElementById('logBody').innerHTML = '';
+    }
+
+    /* ═══════════════════════════════════════════════════
+       TOAST
+    ═══════════════════════════════════════════════════ */
+    let toastTimer = null;
+    function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       UTILS
+    ═══════════════════════════════════════════════════ */
+    function float32ToInt16(float32) {
+        const int16 = new Int16Array(float32.length);
+        for (let i = 0; i < float32.length; i++) {
+            const s = Math.max(-1, Math.min(1, float32[i]));
+            int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        return int16;
+    }
+
+    function formatBytes(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+        return (bytes/1048576).toFixed(1) + ' MB';
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // 查看源码功能
+    let sourceModalVisible = false;
+
+    function toggleSourceView() {
+        const modal = document.getElementById('sourceModal');
+        const sourceCodeElement = document.getElementById('sourceCode');
+
+        if (!sourceModalVisible) {
+            fetch(window.location.href)
+                .then(response => response.text())
+                .then(html => {
+                    sourceCodeElement.textContent = html;
+                    modal.classList.add('active');
+                    sourceModalVisible = true;
+                })
+                .catch(() => {
+                    sourceCodeElement.textContent = document.documentElement.outerHTML;
+                    modal.classList.add('active');
+                    sourceModalVisible = true;
+                });
+        } else {
+            modal.classList.remove('active');
+            sourceModalVisible = false;
+        }
+    }
+
+    document.getElementById('sourceModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            toggleSourceView();
+        }
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && sourceModalVisible) {
+            toggleSourceView();
+        }
+    });
+
+    // 下载本页面功能
+    function downloadPage() {
+        fetch(window.location.href)
+            .then(response => response.text())
+            .then(html => {
+                const blob = new Blob([html], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = (document.title.replace(/[\\/:*?"<>|]/g, '_') || 'page') + '.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            })
+            .catch(() => {
+                alert('下载失败，请重试');
+            });
+    }
+</script>
+</body>
+</html>
